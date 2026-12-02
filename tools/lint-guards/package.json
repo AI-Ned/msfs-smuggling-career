@@ -1,0 +1,16 @@
+{
+  "name": "@smuggler/lint-guards",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "eslint": "10.15.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

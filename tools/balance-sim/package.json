@@ -1,0 +1,21 @@
+{
+  "name": "@smuggler/balance-sim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "sim": "vitest run --config vitest.report.config.ts"
+  },
+  "dependencies": {
+    "@smuggler/content": "workspace:*",
+    "@smuggler/engine": "workspace:*",
+    "@smuggler/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

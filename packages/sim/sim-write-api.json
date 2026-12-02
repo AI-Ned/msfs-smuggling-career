@@ -1,0 +1,200 @@
+{
+  "$comment": [
+    "node-simconnect (SimConnectConnection) methods that write to or control the sim. CLAUDE.md: SimConnect is read-only; only packages/sim/src/failures/failure-controller.ts may make the controllerOnly calls (its whitelisted failure key events).",
+    "One list for packages/sim/test/readonly-guard.test.ts (source scan), the root eslint.config.js (lint rule) and tools/lint-guards (parity: every sample must be reported by the lint). packages/sim/test/sim-api-coverage.test.ts checks that every method of node-simconnect 4.2.1's SimConnectConnection is either matched here or in the read allowlist (packages/sim/src/sim-read-api.ts, which also types the read handle), never both.",
+    "`pattern` is a regex source matched against a whole method name. A verb such as Set or Create must be followed by a capital letter, so look-alike names (cameraSettings, AISettings, weatherSettings) stay clean. Each entry's `justification` says why it writes to or controls the sim.",
+    "`callsInSimCodeOnly`: names too common to forbid as words (text, menu: pager text, <input type=\"text\">, Response.text(), \"main menu\"). They are reported only as calls on a member (x.text(…), x['menu'](…), x.text.call(…)) and only where a SimConnect handle can exist: packages/sim/** and apps/desktop/src/main/** (node-simconnect is a dependency of those two packages only). The typed read handle (SimReadHandle = Pick<SimConnectConnection, SimReadName>) makes the calls a compile error there as well. Every other entry is forbidden by name in every file.",
+    "Added 2026-12-02 (hardening, from the 4.2.1 .d.ts): callCommBusEvent (sends a CommBus event to the sim's WASM/JS gauges and instruments), text (shows text on the sim screen), menu and menuAdd/DeleteItem/SubItem (open a menu in the sim, change the sim's add-on menu), flightSave (makes the sim write a flight file), completeCustomMissionAction (drives the sim's mission flow), mapInputEventToClientEvent/Ex1 (captures the user's keys and controls, and can mask them from the sim), setInputGroupState/Priority (turns those input captures on and above the sim's own handling), requestReservedKey (takes a key away from the sim), createClientData (creates a client data area in the sim that other add-ons can read and write)."
+  ],
+  "calls": [
+    {
+      "label": "setDataOnSimObject",
+      "pattern": "setDataOnSimObject",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Writes simulation variables (position, controls, systems).",
+      "samples": ["handle.setDataOnSimObject(1, 2, data);"]
+    },
+    {
+      "label": "transmitClientEvent*",
+      "pattern": "transmitClientEvent\\w*",
+      "controllerOnly": true,
+      "callsInSimCodeOnly": false,
+      "justification": "Sends key events to the sim (the FailureController's whitelisted failures only).",
+      "samples": ["handle.transmitClientEvent(0, 1, 0, 1, 0);", "handle.transmitClientEventEx(0, 1, 0, 1);"]
+    },
+    {
+      "label": "mapClientEventToSimEvent",
+      "pattern": "mapClientEventToSimEvent",
+      "controllerOnly": true,
+      "callsInSimCodeOnly": false,
+      "justification": "Binds a client event to a sim key event, the step before sending it (FailureController only).",
+      "samples": ["handle.mapClientEventToSimEvent(1, \"TOGGLE_PITOT_BLOCKAGE\");"]
+    },
+    {
+      "label": "AI object create/control (aICreate*, aIRemoveObject, …)",
+      "pattern": "[aA]I(?:Create|Remove|Release|Set)[A-Z]\\w*",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Creates, removes or takes control of AI objects in the sim.",
+      "samples": ["handle.aICreateParkedATCAircraft(\"x\", \"y\", \"KSEA\", 1);", "handle.AICreateNonATCAircraft();", "handle.aIRemoveObject(5, 1);"]
+    },
+    {
+      "label": "setSystemState",
+      "pattern": "setSystemState",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Changes the sim's system state (e.g. Sim, DialogMode).",
+      "samples": ["handle.setSystemState(\"Sim\", 1, 0, \"\");"]
+    },
+    {
+      "label": "weather*Set*",
+      "pattern": "weather\\w*Set[A-Z]\\w*",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Changes the sim's weather mode or observations.",
+      "samples": ["handle.weatherSetObservation(0, \"METAR\");", "handle.weatherSetModeGlobal();"]
+    },
+    {
+      "label": "weather create/remove",
+      "pattern": "weather(?:Create|Remove)\\w*",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Creates or removes weather stations and thermals in the sim.",
+      "samples": ["handle.weatherCreateStation(1, \"X\", \"Y\", 0, 0, 0);", "handle.weatherRemoveStation(1, \"X\");"]
+    },
+    {
+      "label": "setInputEvent",
+      "pattern": "setInputEvent",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Sets an aircraft input event (cockpit controls).",
+      "samples": ["handle.setInputEvent(1, 2);"]
+    },
+    {
+      "label": "setClientData",
+      "pattern": "setClientData",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Writes a client data area other add-ons (and gauges) read.",
+      "samples": ["handle.setClientData(1, 1, 0, 0, 0, data);"]
+    },
+    {
+      "label": "flight/flight-plan load",
+      "pattern": "flight(?:Plan)?Load",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Loads a flight or a flight plan into the sim.",
+      "samples": ["handle.flightLoad(\"flights\\\\custom.FLT\");", "handle.flightPlanLoad(\"plans\\\\route.PLN\");"]
+    },
+    {
+      "label": "executeAction / executeMissionAction",
+      "pattern": "execute(?:Mission)?Action",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Runs a sim action or mission action.",
+      "samples": ["handle.executeAction(1, \"x\", []);", "handle.executeMissionAction(\"guid\");"]
+    },
+    {
+      "label": "camera control (cameraSet*, acquire/release, flags)",
+      "pattern": "camera(?:Set(?:[A-Z]\\w*)?|Acquire|Release|EnableFlag|DisableFlag)",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Takes over or moves the sim's camera.",
+      "samples": [
+        "handle.cameraSet(0, 0, 0, 0, 0, 0);",
+        "handle.cameraSetRelative6DOF(0, 0, 0, 0, 0, 0);",
+        "handle.cameraSetUsingCameraDefinition(1, \"x\");",
+        "handle.cameraAcquire(1);",
+        "handle.cameraRelease(1);",
+        "handle.cameraEnableFlag(1, 0);",
+        "handle.cameraDisableFlag(1, 0);"
+      ]
+    },
+    {
+      "label": "callCommBusEvent",
+      "pattern": "callCommBusEvent",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Sends a CommBus event to the sim's WASM/JS gauges and instruments, which can act on it.",
+      "samples": ["handle.callCommBusEvent(\"evt\", 1, \"{}\");"]
+    },
+    {
+      "label": "text (on-screen text)",
+      "pattern": "text",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": true,
+      "justification": "Shows text on the sim screen (a write to the sim's UI).",
+      "samples": ["handle.text(1, 5, 1, \"hello\");", "handle['text'](1, 5, 1, \"hello\");", "handle.text.call(handle, 1, 5, 1, \"hello\");"]
+    },
+    {
+      "label": "menu (on-screen menu)",
+      "pattern": "menu",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": true,
+      "justification": "Opens a menu in the sim (a write to the sim's UI that takes the user's input).",
+      "samples": ["handle.menu(5, 1, \"Title\", \"Prompt\", \"A\");", "handle[`menu`](5, 1);"]
+    },
+    {
+      "label": "add-on menu items (menuAdd*/menuDelete*)",
+      "pattern": "menu(?:Add|Delete)(?:Sub)?Item",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Adds or removes items in the sim's add-on menu.",
+      "samples": [
+        "handle.menuAddItem(\"Item\", 1, 0);",
+        "handle.menuAddSubItem(1, \"Sub\", 2, 0);",
+        "handle.menuDeleteItem(1);",
+        "handle.menuDeleteSubItem(1, 2);"
+      ]
+    },
+    {
+      "label": "flightSave",
+      "pattern": "flightSave",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Makes the sim write the current flight to a file.",
+      "samples": ["handle.flightSave(\"flights\\\\saved.FLT\", null, \"x\");"]
+    },
+    {
+      "label": "completeCustomMissionAction",
+      "pattern": "completeCustomMissionAction",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Completes a mission action, driving the sim's mission flow.",
+      "samples": ["handle.completeCustomMissionAction(data);"]
+    },
+    {
+      "label": "mapInputEventToClientEvent*",
+      "pattern": "mapInputEventToClientEvent(?:Ex1)?",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Captures the user's keys and controls; a maskable mapping hides them from the sim.",
+      "samples": ["handle.mapInputEventToClientEvent(1, \"Shift+A\", 2);", "handle.mapInputEventToClientEventEx1(1, \"Shift+A\", 2);"]
+    },
+    {
+      "label": "setInputGroupState / setInputGroupPriority",
+      "pattern": "setInputGroup(?:State|Priority)",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Turns input captures on and puts them above the sim's own input handling.",
+      "samples": ["handle.setInputGroupState(1, true);", "handle.setInputGroupPriority(1, 1);"]
+    },
+    {
+      "label": "requestReservedKey",
+      "pattern": "requestReservedKey",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Reserves a key for the client, taking it away from the sim (despite the request prefix).",
+      "samples": ["handle.requestReservedKey(1, \"q\");"]
+    },
+    {
+      "label": "createClientData",
+      "pattern": "createClientData",
+      "controllerOnly": false,
+      "callsInSimCodeOnly": false,
+      "justification": "Creates a client data area in the sim that other add-ons can read and write (we only ever read).",
+      "samples": ["handle.createClientData(1, 8, false);"]
+    }
+  ]
+}

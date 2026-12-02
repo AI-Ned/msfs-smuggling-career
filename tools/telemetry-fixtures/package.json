@@ -1,0 +1,18 @@
+{
+  "name": "@smuggler/telemetry-fixtures",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "gen": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/write-fixtures.ts"
+  },
+  "devDependencies": {
+    "@smuggler/shared": "workspace:*",
+    "@smuggler/sim": "workspace:*",
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

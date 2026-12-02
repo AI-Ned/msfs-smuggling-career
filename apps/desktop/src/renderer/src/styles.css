@@ -1,0 +1,2906 @@
+/* M0 placeholder styling. The real visual style is an open art decision. */
+:root {
+  color-scheme: dark;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  --bg: #16181c;
+  --panel: #1f2228;
+  --border: #2e323a;
+  --text: #e4e6ea;
+  --muted: #8b919c;
+  --accent: #d9a441;
+  --ok: #4caf7a;
+  --err: #e05a4f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  /* status bar, active-run banner (empty row when no run), sidebar + content */
+  grid-template-rows: 44px auto 1fr;
+  height: 100%;
+}
+
+.shell > .sidebar,
+.shell > .content {
+  grid-row: 3;
+  min-height: 0;
+}
+
+.statusbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.statusbar .title {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.statusbar .version {
+  color: var(--muted);
+}
+
+.statusbar .spacer {
+  flex: 1;
+}
+
+.chip {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+.db-ok {
+  color: var(--ok);
+}
+
+.db-error {
+  color: var(--err);
+}
+
+.db-loading,
+.sim-disconnected,
+.sim-connecting {
+  color: var(--muted);
+}
+
+.sim-connected {
+  color: var(--ok);
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+}
+
+.tab {
+  padding: 10px 16px;
+  text-align: left;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-left: 3px solid transparent;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab.active {
+  color: var(--text);
+  border-left-color: var(--accent);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.content {
+  padding: 24px 32px;
+  overflow: auto;
+}
+
+.placeholder {
+  color: var(--muted);
+}
+
+.telemetry {
+  margin-top: 24px;
+  max-width: 560px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.telemetry h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--accent);
+}
+
+.readout {
+  margin: 0;
+}
+
+.readout-row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 12px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.readout-row dt {
+  color: var(--muted);
+}
+
+.readout-row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.unsupported {
+  margin: 8px 0 0;
+  color: var(--err);
+}
+
+/* Map tab: map on the left, telemetry side panel on the right. */
+.content.map-content {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.map-view {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Two-class selector so it wins over MapLibre's `.maplibregl-map { position: relative }`. */
+.map-view > .map-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.map-side {
+  padding: 16px;
+  overflow: auto;
+  border-left: 1px solid var(--border);
+}
+
+.map-side h1 {
+  margin: 0 0 12px;
+}
+
+.map-side .telemetry {
+  margin-top: 0;
+}
+
+.map-side .readout-row {
+  grid-template-columns: 130px 1fr;
+}
+
+/* FOLLOW and the layer toggles (M4: NAVAIDS), top left over the map. */
+.map-controls {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 6px;
+}
+
+.map-toggle {
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.map-toggle.active {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.map-message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  color: var(--muted);
+}
+
+.map-message.error {
+  color: var(--err);
+}
+
+/* The offline basemap is missing: a quiet note under the controls. */
+.map-note {
+  position: absolute;
+  top: 52px;
+  left: 12px;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.map-fps {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ok);
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.aircraft-marker svg {
+  display: block;
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+
+/* Unknown heading: a dot instead of an arrow. */
+.aircraft-marker.no-heading svg path {
+  d: path('M12 6 A6 6 0 1 0 12.01 6 Z');
+}
+
+/* Missions tab (M1 board; placeholder styling). */
+.missions-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.missions-head .refresh {
+  padding: 4px 12px;
+  background: var(--panel);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.missions-head .refresh:disabled {
+  color: var(--muted);
+  border-color: var(--border);
+  cursor: default;
+}
+
+.missions-head .fleet-orders select {
+  margin-left: 4px;
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+
+.board-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 8px 0;
+}
+
+.board-controls select {
+  margin-left: 4px;
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+
+.board-sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.board-sort .sort-key,
+.tablet-switcher .sort-key,
+.no-match .clear-filters {
+  padding: 2px 8px;
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.board-sort .sort-key.active,
+.tablet-switcher .sort-key.active {
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.orders-reason {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.missions-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.missions .muted {
+  color: var(--muted);
+}
+
+.missions-warn {
+  color: var(--accent);
+}
+
+.missions-error {
+  color: var(--err);
+}
+
+.job-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.job-card {
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.job-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.job-cargo {
+  font-weight: 600;
+}
+
+.badge {
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  font-size: 11px;
+}
+
+.badge.starter {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* M3 live modifier status on the run banner. */
+.badge.run-modifier-onTrack {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.badge.run-modifier-atRisk {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.badge.run-modifier-failed {
+  color: var(--err);
+  border-color: var(--err);
+}
+
+/* M3 mission modifier chip on a board card. */
+.badge.modifier {
+  color: var(--text);
+  border-color: currentColor;
+}
+
+.badge.validation.msfs {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.badge.validation.unchecked {
+  color: var(--muted);
+}
+
+.job-route {
+  margin: 8px 0;
+}
+
+.job-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.job-stats dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.job-stats dd {
+  margin: 0;
+}
+
+/* Active run banner and debrief (M1 item 4; placeholder styling). */
+.run-row {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.run-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 8px 16px;
+  background: var(--panel);
+  border-bottom: 2px solid var(--accent);
+}
+
+.run-banner .run-heading {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.run-banner .muted {
+  color: var(--muted);
+}
+
+.run-banner .spacer {
+  flex: 1;
+}
+
+.run-steps {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run-steps li {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--muted);
+}
+
+.run-steps li.done {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.run-steps li.current {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.badge.run-crashed {
+  color: var(--err);
+  border-color: var(--err);
+}
+
+.badge.run-forced {
+  color: var(--accent);
+}
+
+.run-abandon,
+.run-details,
+.job-actions .accept,
+.wrong-location button,
+.debrief-continue {
+  padding: 4px 12px;
+  background: var(--panel);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.run-abandon {
+  color: var(--err);
+  border-color: var(--err);
+}
+
+.run-abandon:disabled,
+.job-actions .accept:disabled,
+.wrong-location button:disabled,
+.debrief-continue:disabled {
+  color: var(--muted);
+  border-color: var(--border);
+  cursor: default;
+}
+
+.job-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wrong-location {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+}
+
+.wrong-location p {
+  margin: 4px 0 8px;
+}
+
+.wrong-location button + button {
+  margin-left: 8px;
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+.debrief-backdrop {
+  position: fixed;
+  inset: 0;
+  /* Above the pager (.pager z-index 50). */
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.debrief {
+  min-width: 420px;
+  padding: 16px 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.debrief h2 {
+  margin: 0;
+  color: var(--accent);
+}
+
+.debrief .muted {
+  color: var(--muted);
+}
+
+.debrief-rows {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0 16px;
+}
+
+.debrief-rows th {
+  text-align: left;
+  font-weight: normal;
+  color: var(--muted);
+}
+
+.debrief-rows th,
+.debrief-rows td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.debrief-rows td:last-child {
+  text-align: right;
+}
+
+.debrief-grade {
+  font-weight: 600;
+  margin-right: 8px;
+}
+
+/* The fuel row's "?" tooltip (the stated baseline). */
+.debrief-help {
+  display: inline-block;
+  margin-left: 6px;
+  width: 1.2em;
+  height: 1.2em;
+  line-height: 1.2em;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 0.8em;
+  color: var(--muted);
+  cursor: help;
+}
+
+.debrief-total th,
+.debrief-total td,
+.debrief-cash td {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Career level chip in the status bar (M1 item 5; placeholder styling). */
+.level-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.level-text {
+  font-weight: 600;
+}
+
+.level-bar {
+  display: inline-block;
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.level-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.level-xp {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.debrief-levelup {
+  margin: 12px 0 0;
+  padding: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+}
+
+.debrief-levelup h3 {
+  margin: 0 0 4px;
+  color: var(--accent);
+}
+
+.debrief-levelup p {
+  margin: 0;
+}
+
+/* Cash and crash debt chip in the status bar (M1 item 6; placeholder styling). */
+.money-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.money-debt {
+  color: var(--err);
+  border: 1px solid var(--err);
+  border-radius: 4px;
+  padding: 0 6px;
+}
+
+/* Crash report (M1 item 6). */
+.crash-report h2,
+.crash-outcome.failed,
+.crash-debt td,
+.debrief-debt td {
+  color: var(--err);
+}
+
+.crash-outcome.still-on {
+  color: var(--accent);
+}
+
+/* Career tab: logbook (M1) */
+.logbook .muted {
+  color: var(--muted);
+}
+
+.logbook-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.logbook-table th,
+.logbook-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.logbook-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.logbook-crashFailed td:nth-child(5) {
+  color: var(--err);
+}
+
+.logbook-abandoned td {
+  color: var(--muted);
+}
+
+/* Save-file recovery dialog */
+.recovery .error {
+  color: var(--err);
+}
+
+.recovery-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.debrief-continue.secondary {
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+/* Onboarding (M2): faction select, pilot creator, confirm */
+.onboarding-shell {
+  grid-template-rows: 44px 1fr;
+}
+
+.onboarding {
+  grid-column: 1 / -1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 32px;
+}
+
+.onboarding h1 {
+  color: var(--accent);
+  font-size: 20px;
+}
+
+.onboarding .muted {
+  color: var(--muted);
+}
+
+.onboarding .error {
+  color: var(--err);
+}
+
+.onboarding .warning {
+  color: var(--accent);
+}
+
+.onboarding-steps {
+  display: flex;
+  gap: 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+.onboarding-steps .current {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.faction-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.faction-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  text-align: left;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.faction-type {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.faction-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.faction-pick {
+  margin-top: auto;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.onboarding .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+}
+
+.onboarding .field input {
+  padding: 6px 8px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.onboarding .portrait-picker {
+  flex-direction: row;
+  flex-wrap: wrap;
+  max-width: 560px;
+}
+
+.portrait-picker legend {
+  margin-bottom: 4px;
+}
+
+.portrait-option {
+  padding: 2px;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.portrait-option.selected {
+  border-color: var(--accent);
+}
+
+.confirm-card {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  max-width: 560px;
+}
+
+.confirm-card .readout {
+  flex: 1;
+}
+
+.onboarding-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pilot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* First flight (M2 task 1b): backstory cards, tutorial card, live ceiling, handler message. */
+.story-card {
+  max-width: 640px;
+  margin: 40px auto;
+}
+
+.story-body {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.tutorial-card .job-card {
+  max-width: 720px;
+}
+
+.tutorial-steps {
+  margin: 8px 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.badge.tutorial-position {
+  display: inline-block;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.badge.ceiling-ok {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.handler-message {
+  max-width: 520px;
+  border-left: 4px solid var(--accent);
+}
+
+.handler-text {
+  font-size: 15px;
+  line-height: 1.5;
+  font-style: italic;
+}
+
+/* Aircraft status chip, ASSIGN and the rental confirmation (M2 task 2a; placeholder styling). */
+.aircraft-panel {
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.aircraft-ok {
+  color: var(--ok);
+}
+
+.aircraft-none {
+  color: var(--muted);
+}
+
+.aircraft-unknown {
+  color: var(--err);
+}
+
+.aircraft-unrecognised {
+  flex-basis: 100%;
+  padding: 8px;
+  border: 1px solid var(--err);
+  border-radius: 4px;
+}
+
+.aircraft-unrecognised p {
+  margin: 4px 0;
+}
+
+.aircraft-assign {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.aircraft-panel button,
+.rent-modal .cancel {
+  padding: 4px 12px;
+  background: var(--panel);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aircraft-panel button:disabled {
+  color: var(--muted);
+  border-color: var(--border);
+  cursor: default;
+}
+
+.aircraft-owned {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Owned aircraft condition, repair and sell (M2 task 2b; the Hangar tab since 2c). */
+.owned-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.owned-aircraft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.owned-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.condition-label.airworthy {
+  color: var(--ok);
+}
+
+.condition-label.needsWork {
+  color: var(--accent);
+}
+
+.condition-label.grounded {
+  color: var(--err);
+}
+
+.rent-modal .job-actions {
+  gap: 8px;
+}
+
+.rent-alternative {
+  color: var(--ok);
+}
+
+/* In-sim failures (M2): the setting and CLEAR FAILURES on the Hangar tab, the banner badge. */
+.failures-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.failures-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.failures-pending {
+  color: var(--err);
+}
+.badge.run-failure {
+  color: var(--err);
+  border-color: var(--err);
+}
+
+/* Hangar and Showroom (M2 task 2c; placeholder styling). */
+.hangar .owned-aircraft {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.condition-bars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.condition-bar-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.condition-bar {
+  display: inline-block;
+  width: 120px;
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.condition-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+
+.condition-bar.needsWork .condition-bar-fill {
+  background: var(--accent);
+}
+
+.condition-bar.grounded .condition-bar-fill {
+  background: var(--err);
+}
+
+.hangar button,
+.showroom button,
+.custom-form button,
+.sell-modal .cancel {
+  padding: 4px 12px;
+  background: var(--panel);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hangar button:disabled,
+.showroom button:disabled,
+.custom-form button:disabled {
+  color: var(--muted);
+  border-color: var(--border);
+  cursor: default;
+}
+
+.showroom-class.locked {
+  opacity: 0.6;
+}
+
+.showroom-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px;
+}
+
+.showroom-entry {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.showroom-entry.add-custom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  border-style: dashed;
+}
+
+.showroom-bought {
+  color: var(--ok);
+}
+
+.custom-form {
+  max-width: 560px;
+}
+
+.custom-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.custom-field > span:first-child {
+  min-width: 170px;
+}
+
+.custom-field.invalid input,
+.custom-field.invalid select {
+  border-color: var(--err);
+}
+
+.sell-modal .job-actions,
+.custom-form .job-actions {
+  gap: 8px;
+}
+
+/* Travel and Relocate (M2 task 2d). */
+.travel {
+  margin: 16px 0;
+}
+
+.travel-list {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.travel-list th,
+.travel-list td {
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.travel-outside {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.travel-debt-blocked {
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* The REGION cell: the region name, then the OUTSIDE YOUR REGIONS chip when it applies. */
+.travel-region {
+  margin-right: 8px;
+}
+
+/* The same refusal as a standalone message (a block <p>, no inline margin). */
+.travel-debt-message {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.relocate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.relocate p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.rescue-card {
+  margin: 12px 0;
+}
+
+/* Tablet tab: the Loan app (M2; placeholder styling). */
+.loan-app {
+  max-width: 560px;
+}
+
+.loan-handler {
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--panel);
+  font-style: italic;
+}
+
+.loan-balances {
+  border-collapse: collapse;
+  margin: 8px 0 12px;
+}
+
+.loan-balances th {
+  text-align: left;
+  font-weight: normal;
+  color: var(--muted);
+  padding: 2px 16px 2px 0;
+}
+
+.loan-balances td {
+  text-align: right;
+  font-weight: 600;
+}
+
+.loan-locked {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.loan-app .muted {
+  color: var(--muted);
+}
+
+.loan-amount {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.loan-amount input {
+  width: 200px;
+}
+
+.loan-app .job-actions {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.loan-failure {
+  color: var(--err);
+}
+
+/* Reward cards (M2 5a): the pick-1-of-3 panel and the held cards on the Tablet. */
+.reward-cards {
+  max-width: 860px;
+}
+
+.reward-card-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reward-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.reward-card h3 {
+  margin: 0;
+}
+
+.reward-card p {
+  margin: 0;
+}
+
+.reward-card button {
+  margin-top: auto;
+}
+
+.reward-card-rarity {
+  font-size: 0.8em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.reward-card-flavour {
+  font-style: italic;
+}
+
+.reward-card.rarity-uncommon {
+  border-color: var(--ok);
+}
+
+.reward-card.rarity-rare,
+.reward-card.rarity-legendary,
+.reward-card.rarity-superLegendary {
+  border-color: var(--accent);
+}
+
+.reward-cards-app {
+  margin-top: 24px;
+}
+
+.held-cards {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.held-card {
+  margin-bottom: 10px;
+}
+
+/* Tablet app switcher (M2 5c: Loan, Reward Cards). */
+.tablet-switcher {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.held-group {
+  margin-bottom: 16px;
+}
+
+.held-card .reward-card-rarity {
+  font-size: 12px;
+}
+
+.held-trigger {
+  margin: 2px 0;
+}
+
+.held-next-job {
+  margin: 2px 0;
+  color: var(--accent);
+}
+
+/* Handler pager (deep dive §11: bottom right, collapsible, slides out on new
+   messages). Below every modal: .debrief-backdrop sits above it. */
+.pager {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 380px;
+}
+
+.pager-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.pager-toggle:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.pager-badge {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--err);
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+}
+
+.pager-panel {
+  width: 360px;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  animation: pager-slide 180ms ease-out;
+}
+
+@keyframes pager-slide {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.pager-messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pager-message {
+  padding: 6px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--bg);
+}
+
+.pager-message.unread {
+  outline: 1px solid var(--accent);
+}
+
+.pager-message p {
+  margin: 4px 0 0;
+  font-style: italic;
+}
+
+.pager-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Career tab: Journey timeline and achievements (M2) */
+.journey .muted,
+.achievements .muted {
+  color: var(--muted);
+}
+
+.journey-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.journey-entry {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.journey-date {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.journey-tag,
+.journey-level {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.journey-level {
+  color: var(--accent);
+}
+
+.achievement-grid {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  font-size: 13px;
+}
+
+.achievement {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.achievement-name {
+  font-weight: 600;
+}
+
+.achievement.locked {
+  opacity: 0.55;
+}
+
+.achievement.unlocked .achievement-name {
+  color: var(--accent);
+}
+
+.achievement-status {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Mission Details (M2): shares the debrief's modal layer (.debrief-backdrop, z-index 100, above the pager). */
+.mission-details {
+  max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.mission-details h3 {
+  margin: 14px 0 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+
+.mission-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.mission-grid dt {
+  color: var(--muted);
+}
+
+.mission-grid dd {
+  margin: 0;
+}
+
+.mission-requirements {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.mission-requirements li {
+  margin: 4px 0;
+}
+
+.req-status {
+  display: inline-block;
+  min-width: 64px;
+  text-align: center;
+}
+
+.req-status-met {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.req-status-unmet {
+  color: var(--err);
+  border-color: var(--err);
+}
+
+.req-status-risk {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.req-status-unknown,
+.req-status-info {
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+/* INCOMING CALL (M3 divert calls; deep dive §11: rings, sticky until answered).
+   Its own layer ABOVE every modal (.debrief-backdrop is 100), so a modal can't hide
+   it while its clock runs; bottom right, above the pager button. */
+.incoming-call {
+  position: fixed;
+  right: 16px;
+  bottom: 64px;
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 340px;
+  padding: 10px 12px;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+}
+
+.incoming-call p {
+  margin: 0;
+}
+
+.incoming-call.ringing {
+  animation: incoming-call-ring 1s ease-in-out infinite;
+}
+
+@keyframes incoming-call-ring {
+  0%,
+  100% {
+    transform: translateX(0);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+  }
+  10%,
+  30% {
+    transform: translateX(-3px);
+  }
+  20%,
+  40% {
+    transform: translateX(3px);
+  }
+  50% {
+    transform: translateX(0);
+    box-shadow: 0 0 0 4px var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .incoming-call.ringing {
+    animation: none;
+    outline: 3px solid var(--accent);
+  }
+}
+
+.incoming-call-heading {
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+
+.incoming-call-line {
+  font-style: italic;
+}
+
+.incoming-call-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.incoming-call-failure {
+  color: var(--err);
+}
+
+/* Scripted operations (M3 task 2b): the step checklist on the banner and in Mission Details. */
+.op-checklist {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.op-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.op-step {
+  color: var(--muted);
+}
+
+.op-step.op-current {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.op-step.op-done {
+  color: var(--ok);
+}
+
+.op-step.op-failed,
+.op-failed,
+.debrief-op-failed {
+  color: var(--err);
+}
+
+.op-status {
+  display: inline-block;
+  min-width: 44px;
+  text-align: center;
+}
+
+/* Patron special operations (M3 task 2c): the offer panel above the board, and the failed-op banner badge. */
+.special-ops {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent, #c9a227);
+  border-radius: 6px;
+}
+.special-ops h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.special-op-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.special-op-compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.special-op-pitch {
+  margin: 6px 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--accent, #c9a227);
+  font-style: italic;
+}
+.special-op-reward {
+  margin: 4px 0;
+}
+.badge.run-op-failed {
+  background: #7a1f1f;
+  color: #fff;
+}
+
+/* M3 task 3a: Pickup Runs (board chip, card route line, banner badge, debrief). */
+.badge.pickup {
+  color: var(--accent, #c9a227);
+  border-color: currentColor;
+}
+.job-pickup .job-legs {
+  margin-left: 4px;
+}
+.badge.run-pickup-lost {
+  background: #7a1f1f;
+  color: #fff;
+}
+.debrief-pickup-missing {
+  color: var(--err);
+}
+
+/* M3 task 3b: runway lighting (unknown is never styled as unlit). */
+.badge.lighting.lighting-lit {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.badge.lighting.lighting-unlit {
+  color: var(--err);
+  border-color: var(--err);
+}
+.badge.lighting.lighting-unknown {
+  opacity: 0.7;
+}
+
+/* M3 task 4b: watched jobs (board RADAR badge on Challenging careers, Mission Details row). */
+.badge.radar {
+  margin-left: 4px;
+  color: var(--err);
+  border-color: currentColor;
+}
+.mission-radar-rule {
+  color: var(--err);
+}
+
+/* M3 task 4c: radar heat (banner pill, debrief row, logbook tag). */
+.badge.run-radar-seen,
+.badge.run-radar-heat {
+  color: var(--accent, #c9a227);
+  border-color: currentColor;
+}
+.badge.run-radar-spotted {
+  background: #7a1f1f;
+  color: #fff;
+}
+.badge.run-radar-clear {
+  color: var(--ok, #3fa34d);
+  border-color: currentColor;
+}
+.debrief-radar-spotted td {
+  color: var(--err);
+}
+
+/* M3 item 3c: terrain chips (board card) and Mission Details rows. */
+.badge.terrain.terrain-high {
+  color: var(--accent, #c9a227);
+  border-color: currentColor;
+}
+.badge.terrain.terrain-over-ceiling {
+  color: var(--err);
+  border-color: currentColor;
+}
+.mission-terrain-over-ceiling {
+  color: var(--err);
+}
+
+/* M8 Settings: the status-bar button and the Settings screen. */
+.settings-button {
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.settings-button.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.settings-screen {
+  max-width: 720px;
+}
+
+.settings-section {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.settings-section h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+.settings-section .muted {
+  margin: 2px 0 10px;
+  color: var(--muted);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+fieldset.settings-row {
+  border: none;
+  padding: 0;
+}
+
+.settings-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 12px;
+}
+
+.settings-value {
+  min-width: 3em;
+  color: var(--muted);
+}
+
+.whats-new {
+  max-width: 560px;
+}
+
+.whats-new h3 {
+  margin: 12px 0 4px;
+}
+
+.whats-new ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+/* M8 worn look (Settings → Display): a faint generated paper grain and vignette over the whole app. */
+.shell.worn::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  /* Above every layer (the INCOMING CALL's 150 is the highest); pointer-events: none keeps it out of the way. */
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0.08;
+  mix-blend-mode: overlay;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 20% 10%, rgba(255, 255, 255, 0.25), transparent 60%),
+    radial-gradient(ellipse at 85% 90%, rgba(0, 0, 0, 0.35), transparent 55%);
+}
+
+/* Rivals tab: Territory view (M5) */
+.territory .muted {
+  color: var(--muted);
+}
+.territory-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.territory-table th,
+.territory-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.territory-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.territory-influence,
+.territory-decay {
+  display: block;
+  white-space: nowrap;
+}
+.territory-code {
+  font-weight: 600;
+}
+
+/* M4 Market view (Economy tab; placeholder styling). */
+.market-goods {
+  border-collapse: collapse;
+  width: 100%;
+}
+.market-goods th,
+.market-goods td {
+  padding: 4px 8px;
+  text-align: left;
+}
+.market-hot {
+  color: var(--accent);
+  border-color: var(--accent);
+  margin-left: 6px;
+}
+.market-known li,
+.market-intel li,
+.market-caps li {
+  margin: 2px 0;
+}
+
+/* M6 crew: the crew tree (top rank first), member and candidate cards, debrief and crash rows. */
+.crew-summary {
+  margin: 8px 0 12px;
+}
+.crew-effects {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 2px 12px;
+  margin: 4px 0 0;
+}
+.crew-effects dd {
+  margin: 0;
+}
+.crew-failure {
+  color: var(--err);
+}
+.crew-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.crew-rank {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  padding: 8px 10px;
+}
+.crew-rank-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+.crew-rank-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.crew-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.crew-slot {
+  width: 230px;
+  border: 1px solid var(--border);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.crew-slot dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 8px;
+  margin: 0;
+}
+.crew-slot dd {
+  margin: 0;
+}
+.crew-slot p {
+  margin: 0;
+}
+.crew-slot-empty,
+.crew-slot-locked {
+  justify-content: center;
+  align-items: center;
+  border-style: dashed;
+  color: var(--muted);
+}
+.crew-role {
+  color: var(--accent);
+}
+.crew-loyalty {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.crew-loyalty-green {
+  background: var(--ok);
+}
+.crew-loyalty-amber {
+  background: var(--accent);
+}
+.crew-loyalty-red {
+  background: var(--err);
+}
+.crew-candidates {
+  margin-top: 12px;
+  border: 1px solid var(--accent);
+  padding: 8px 10px;
+}
+.crew-candidates h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.crew-candidates > button {
+  margin: 8px 8px 0 0;
+}
+.debrief-crew-wages td {
+  color: var(--muted);
+}
+
+/* Tablet: the Finances app (M7; placeholder styling, plain CSS bars). */
+.finances-app {
+  max-width: 720px;
+}
+.finances-app .muted {
+  color: var(--muted);
+  font-size: 12px;
+}
+.finances-app .negative {
+  color: var(--err);
+}
+.finances-headline {
+  margin: 4px 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.finances-total th,
+.finances-total td {
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+  font-weight: 700;
+  color: var(--text);
+}
+.finances-chart {
+  display: flex;
+  gap: 2px;
+  height: 120px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.finances-chart-day {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+}
+.finances-chart-up,
+.finances-chart-down {
+  flex: 1 1 0;
+  display: flex;
+}
+.finances-chart-up {
+  align-items: flex-end;
+  border-bottom: 1px solid var(--border);
+}
+.finances-chart-down {
+  align-items: flex-start;
+}
+.finances-chart .finances-bar {
+  width: 100%;
+}
+.finances-bar {
+  display: block;
+  min-height: 1px;
+}
+.finances-bar.in {
+  background: var(--ok);
+}
+.finances-bar.out {
+  background: var(--err);
+}
+.finances-windows {
+  margin-bottom: 8px;
+}
+.finances-flow-side h4 {
+  margin: 8px 0 4px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.finances-flow-line {
+  display: grid;
+  grid-template-columns: 180px 1fr 110px;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0;
+}
+.finances-flow-track {
+  height: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.finances-flow-track .finances-bar {
+  height: 100%;
+}
+.finances-flow-amount {
+  text-align: right;
+  font-weight: 600;
+}
+.finances-ledger-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.finances-ledger-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: normal;
+  border-bottom: 1px solid var(--border);
+}
+.finances-ledger-table td {
+  padding: 2px 8px 2px 0;
+}
+.finances-ledger-table td:last-child,
+.finances-ledger-table th:last-child {
+  text-align: right;
+}
+
+/* M4 Cargo tab (holds, stashes, buying, dispatch; placeholder styling). */
+.cargo-lines,
+.cargo-buy,
+.cargo-dispatch {
+  border-collapse: collapse;
+  width: 100%;
+}
+.cargo-lines th,
+.cargo-lines td,
+.cargo-buy th,
+.cargo-buy td,
+.cargo-dispatch th,
+.cargo-dispatch td {
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.cargo-hold,
+.cargo-stash {
+  border: 1px solid var(--border, #444);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+.cargo-current {
+  color: var(--accent);
+  border-color: var(--accent);
+  margin-left: 6px;
+}
+.cargo-flag {
+  color: var(--err);
+  border-color: currentColor;
+  margin-left: 4px;
+}
+.cargo-banner {
+  border-left: 3px solid var(--accent);
+  padding: 4px 8px;
+}
+.cargo-confirm {
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+.cargo-units {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 6px;
+}
+.cargo-load li {
+  margin: 4px 0;
+}
+.debrief-trade ul {
+  margin: 4px 0;
+}
+.crash-trade-loss {
+  color: var(--err);
+}
+/* Rivals tab: rival list (M5 item 3a) */
+.rivals-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.rivals-table th,
+.rivals-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.rivals-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.rivals-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+.rivals-name {
+  font-weight: 600;
+}
+.rivals-hostile .rivals-attitude,
+.rivals-atWar .rivals-attitude {
+  color: var(--err);
+}
+
+/* Map tab player layers (M4 Map 2): the zoom hint, the radar chip and the airport panel. */
+.map-hint {
+  position: absolute;
+  bottom: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.map-radar-chip {
+  align-self: center;
+  color: #0bb5cf;
+  border-color: #0bb5cf;
+  background: var(--panel);
+}
+
+.airport-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: min(360px, 45%);
+  overflow: auto;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.airport-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.airport-panel-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.airport-panel h3 {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.airport-panel-chips {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.airport-discovered,
+.airport-here {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.airport-undiscovered {
+  color: var(--muted);
+}
+
+.airport-facts {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 4px 8px;
+  margin: 0;
+}
+
+.airport-facts dt {
+  color: var(--muted);
+}
+
+.airport-facts dd {
+  margin: 0;
+}
+
+.airport-aircraft {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* Onboarding Mode step (live QA 2026-12-02: the cards had no styles, so "Normal" ran into its
+   description). Same card look as the faction step; the selected card has an accent border. */
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px;
+  text-align: left;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+.mode-card.selected {
+  border-color: var(--accent);
+}
+.mode-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.mode-card:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.mode-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+.mode-blurb {
+  color: var(--muted);
+}
+.badge.mode-recommended {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Tablet: the Ranks app (M9 2a; placeholder styling). */
+.ranks-app {
+  max-width: 640px;
+}
+.ranks-app .muted,
+.ranks-me {
+  color: var(--muted);
+}
+.ranks-off {
+  font-weight: 600;
+}
+.ranks-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.ranks-table th,
+.ranks-table td {
+  text-align: left;
+  padding: 2px 12px 2px 0;
+}
+.ranks-table td:last-child,
+.ranks-table th:last-child {
+  text-align: right;
+}
+.ranks-app .job-actions,
+.online-remove-confirm .job-actions {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+/* Settings -> Online: "Remove me from online services". */
+.online-remove-me {
+  margin-top: 12px;
+}
+.online-remove-confirm {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--err);
+}
+
+/* Map tab: the online live layer's error chip (M9 2b). */
+.map-live-error {
+  align-self: center;
+  color: var(--err);
+  border-color: var(--err);
+  background: var(--panel);
+}
+
+/* A sandbox career is offline: this line instead of the LIVE toggle. */
+.map-live-offline {
+  align-self: center;
+  background: var(--panel);
+}
+
+/* Debrief: SHARE ROUTE (M9 2c-i). */
+.share-route {
+  margin-top: 10px;
+}
+.share-route-code code,
+.network-app code {
+  font-family: monospace;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+
+/* Tablet: the Network app (M9 2c-i). */
+.network-lookup {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.network-lookup input {
+  text-transform: uppercase;
+}
+.network-route h3 code {
+  margin-left: 6px;
+}
+.network-outside {
+  margin: 6px 0;
+}
+.network-route-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.network-route-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+/* M5 item 3b: turf wars (the Contested section, the TURF WAR tag, the rival list). */
+.territory-turf-war {
+  margin-left: 6px;
+  color: var(--err);
+  font-weight: 600;
+}
+.rivals-war {
+  color: var(--err);
+}
+/* Lab tab and Safehouses app (M7 item 1). */
+.lab-failure {
+  color: var(--err);
+}
+.lab-lines,
+.lab-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.lab-line,
+.lab-card {
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.lab-line p,
+.lab-card p {
+  margin: 4px 0;
+}
+.lab-line-locked,
+.lab-card-paused {
+  opacity: 0.7;
+}
+.lab-block {
+  font-size: 12px;
+}
+.lab-progress {
+  height: 6px;
+  margin: 6px 0;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.lab-progress-fill {
+  height: 100%;
+  background: var(--accent);
+}
+.lab-actions,
+.lab-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+.lab-confirm p,
+.lab-confirm strong {
+  flex-basis: 100%;
+}
+.lab-relocate {
+  display: flex;
+  flex-direction: column;
+  flex-basis: 100%;
+  gap: 4px;
+}
+.safehouse-offers {
+  border-collapse: collapse;
+}
+.safehouse-offers th,
+.safehouse-offers td {
+  padding: 2px 12px 2px 0;
+  text-align: left;
+}
+
+/* In-sim failures notice (M2 3b): under the status bar on every tab while a failure the app set may be active. */
+.failure-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 16px;
+  background: var(--panel);
+  border-bottom: 2px solid var(--err);
+}
+.failures-possibly-active {
+  color: var(--err);
+}
+.failures-cleared {
+  color: var(--ok);
+}
+.failures-caveat {
+  flex-basis: 100%;
+}
+
+/* M4 Map phase 2: the note shown while a real chart layer is on (NOT FOR NAVIGATION, cycle, OFM error reporting). */
+.map-chart-note {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  max-width: 60%;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.map-chart-note strong {
+  color: var(--err);
+}
+
+/* Missions: the pinned shared route (M9 2c-ii). */
+.shared-route-pinned {
+  margin: 8px 0 12px;
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+}
+.shared-route-pinned h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+/* M5 item 3c: the CONTESTED chip (job card, Mission Details, debrief). */
+.badge.contested {
+  color: var(--err);
+  border-color: currentColor;
+  font-weight: 600;
+}
+
+/* M5 item 4: hits. The CONTRACT chip (job card, Mission Details, debrief) and the Rivals tab's Hits section. */
+.badge.hit {
+  color: var(--err);
+  border-color: currentColor;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.hits-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.hits-table th,
+.hits-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.hits-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.hits-ladder {
+  margin: 0;
+  padding-left: 18px;
+}
+.hits-rank {
+  color: var(--muted);
+}
+.hits-done {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.hits-offers {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+/* M8 item 2: Settings -> Sandbox, and Fly Any Class's RECOMMENDED on a job card's class. */
+.badge.recommended {
+  color: var(--muted);
+  border-color: currentColor;
+  letter-spacing: 0.02em;
+}
+.sandbox-option .muted {
+  margin: 0 0 8px 24px;
+}
+.sandbox-grant {
+  margin-top: 12px;
+}
+.sandbox-grant-confirm {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--accent);
+}
+.sandbox-grant-confirm .job-actions {
+  justify-content: flex-start;
+  gap: 8px;
+}
+/* Map tab: the TERRITORY faction list (deep dive §12), a panel under its HOLDS button. */
+.map-territory-list {
+  position: relative;
+}
+.map-territory-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 2;
+  min-width: 220px;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.map-territory-panel h2 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.map-territory-panel h3 {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.map-territory-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.map-territory-panel li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 0;
+}
+.map-territory-panel li.yours {
+  font-weight: 600;
+  color: var(--ok);
+}
+.map-territory-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.map-territory-name {
+  flex: 1;
+}
+.map-territory-count {
+  color: var(--muted);
+}
+
+/* The Tablet's Crews app (M9 3b). */
+.crews-swatch {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 2px;
+  vertical-align: baseline;
+}
+.crews-haul {
+  border-left: 2px solid var(--border);
+  padding-left: 0.6em;
+  margin-bottom: 0.6em;
+}
+.crews-notice {
+  font-weight: 600;
+}
+
+/* M9 3c: REPORT next to names other players chose; the base search, the drop picker and the live players list. */
+.report-button {
+  margin-left: 0.4em;
+  font-size: 0.75em;
+  padding: 0 0.4em;
+}
+.report-picker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+  margin-left: 0.4em;
+  align-items: center;
+}
+.report-note {
+  width: 12em;
+}
+.crews-base-results,
+.crews-drop-options,
+.map-live-players-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 0.3em 0;
+}
+.crews-drop-options {
+  max-height: 16em;
+  overflow-y: auto;
+}
+.map-live-players {
+  position: relative;
+}
+.map-live-players-list {
+  position: absolute;
+  z-index: 2;
+  max-height: 18em;
+  overflow-y: auto;
+  background: var(--panel, #0b1220);
+  border: 1px solid var(--border);
+  padding: 0.3em 0.5em;
+  white-space: nowrap;
+}
+/* M8 images: the pilot photo (status bar, Career header, debrief) and aircraft card images. */
+.pilot-photo {
+  object-fit: cover;
+  border-radius: 6px;
+  flex: none;
+}
+.pilot-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.pilot-header h1 {
+  margin: 0;
+}
+.pilot-header-text p {
+  margin: 4px 0;
+}
+.image-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.image-failure {
+  font-size: 0.9em;
+}
+.debrief h2 .debrief-pilot {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-right: 10px;
+}
+.aircraft-image {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+.owned-aircraft .aircraft-image {
+  flex-basis: 100%;
+}

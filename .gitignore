@@ -1,0 +1,45 @@
+node_modules/
+dist/
+out/
+release/
+*.log
+.env*
+.claude/settings.local.json
+*.db
+!packages/airportdb/fixtures/*.db
+coverage/
+.wrangler/
+
+# Airport data: downloaded CSV cache, generated map points and airports.db (packages/airportdb/scripts)
+packages/airportdb/.cache/
+packages/airportdb/generated/*.js
+packages/airportdb/generated/*.db
+packages/airportdb/generated/*.db.tmp
+
+# Map data: the Protomaps basemap extract, its manifest and the label glyphs (packages/mapdata/scripts/gen.ts),
+# plus the user-run chart layers (generated/charts/) and their download cache (scripts/charts-*.ts)
+packages/mapdata/generated/
+packages/mapdata/.cache/
+
+# EFB packaging (apps/efb/scripts/package.mjs): staging and fspackagetool output
+apps/efb/package-build/
+apps/efb/package-out/
+
+# Snapshot of Notes For AI.txt used by the loop notes check (CLAUDE.md step 7)
+.claude/state/
+
+# Terrain: downloaded ETOPO 2022 GeoTIFF cache and the generated terrain.pmtiles (packages/terrain/scripts)
+packages/terrain/.cache/
+packages/terrain/generated/
+
+# EFB browser harness build (apps/efb/build-harness.mjs; dev only, never packaged)
+apps/efb/harness-out/
+
+# Agent worktrees (parallel developer tracks)
+.claude/worktrees/
+
+# Code-signing keys and certificates never go into the repository
+# (tools/signing/new-selfsigned-cert.ps1 writes them to %APPDATA%\msfs-smuggling-career-signing\; docs/RELEASING.md)
+*.pfx
+*.p12
+*.cer

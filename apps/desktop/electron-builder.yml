@@ -1,0 +1,85 @@
+# electron-builder config: Windows NSIS installer, signed with a self-signed
+# certificate when CSC_LINK / CSC_KEY_PASSWORD are set (docs/RELEASING.md;
+# without them the build is unsigned).
+# Names are placeholders until the name decision is made (BUILD_PLAN §0).
+appId: com.placeholder.smuggler
+productName: Smuggler (working title)
+artifactName: smuggler-setup-${version}.${ext}
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+  # better-sqlite3 ships C sources and other platforms' binaries; only the
+  # win32 prebuilt and its JS loader are needed at runtime.
+  - "!**/node_modules/better-sqlite3/{deps,src,build}/**"
+  - "!**/node_modules/better-sqlite3/binding.gyp"
+  - "!**/node_modules/better-sqlite3/prebuilds/{darwin,linux}*"
+  - "!**/node_modules/better-sqlite3/prebuilds/win32-arm64*"
+  # node-simconnect (pure JS, loaded by the main process) ships its samples.
+  - "!**/node_modules/node-simconnect/samples/**"
+# better-sqlite3 >= 13 is a Node-API addon that ships prebuilt binaries for
+# win32-x64 inside the npm package. Node-API is ABI-stable across Node and
+# Electron, so the same binary loads in both and no Electron rebuild is needed.
+# (Release notes for v13.0.0: https://github.com/WiseLibs/better-sqlite3/releases)
+# `pnpm --filter desktop verify:native` checks that it loads inside Electron.
+npmRebuild: false
+# The read-only airport store, built by `pnpm --filter @smuggler/airportdb gen`
+# (run by the build script). Copied next to app.asar as resources/airports.db;
+# the main process opens it read-only from process.resourcesPath.
+extraResources:
+  - from: ../../packages/airportdb/generated/airports.db
+    to: airports.db
+  # The offline map (M4): the Protomaps basemap extract, its manifest and the
+  # label glyphs, built by `pnpm --filter @smuggler/mapdata gen` (run by dist).
+  # The main process serves them read-only from resources/map/ over IPC.
+  - from: ../../packages/mapdata/generated/basemap.pmtiles
+    to: map/basemap.pmtiles
+  - from: ../../packages/mapdata/generated/basemap.json
+    to: map/basemap.json
+  - from: ../../packages/mapdata/generated/glyphs
+    to: map/glyphs
+  # Licences and attributions of the bundled data and libraries (ODbL basemap,
+  # OFL glyphs, BSD-3 PMTiles, ...), shipped as resources/THIRD_PARTY_NOTICES.md.
+  - from: ../../THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
+  # The app's own MIT licence, and the LGPL-3.0 with the GPL-3.0 it builds on
+  # (LGPL §4(b)): node-simconnect ships unmodified under LGPL-3.0-or-later.
+  - from: ../../LICENSE
+    to: LICENSE.txt
+  - from: ../../licenses
+    to: licenses
+  # The terrain tiles (M3 item 3c), built by `pnpm --filter @smuggler/terrain gen`
+  # (run by dist; optional in build/dev): ETOPO 2022 as Terrarium PNG tiles in one
+  # PMTiles file, opened read-only from process.resourcesPath.
+  - from: ../../packages/terrain/generated/terrain.pmtiles
+    to: terrain.pmtiles
+asarUnpack:
+  - "**/*.node"
+win:
+  # Update signature check (electron-updater, NSIS): publisherName goes into
+  # resources/app-update.yml and must match the subject of the certificate
+  # made by tools/signing/new-selfsigned-cert.ps1. The app replaces the default
+  # trust check with a pin to its own signing certificate, because a
+  # self-signed root is not trusted on players' PCs (see
+  # src/main/updater/signature-pin.ts). Verification stays on.
+  verifyUpdateCodeSignature: true
+  signtoolOptions:
+    publisherName:
+      - "CN=AI-Ned (msfs-smuggling-career)"
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+# Auto-update feed: the public GitHub Releases (UPDATE_FEED in
+# src/main/updater/update-service.ts must match). The build writes latest.yml
+# and the blockmap next to the installer, but never uploads them: every script
+# passes --publish never, and releases are created by hand (docs/RELEASING.md).
+publish:
+  provider: github
+  owner: AI-Ned
+  repo: msfs-smuggling-career

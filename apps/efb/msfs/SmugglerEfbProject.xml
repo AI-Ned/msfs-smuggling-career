@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fspackagetool project for the EFB app. Structure from the SDK EFB Template
+     App sample. scripts/package.mjs stages this folder with dist/ under
+     PackageSources/SmugglerEfbApp/dist and runs fspackagetool on it. -->
+<Project Version="2" Name="SmugglerEfbProject" FolderName="Packages" MetadataFolderName="PackagesMetadata">
+	<OutputDirectory>.</OutputDirectory>
+	<TemporaryOutputDirectory>_PackageInt</TemporaryOutputDirectory>
+	<Packages>
+		<Package>PackageDefinitions\placeholder-smuggler-efb.xml</Package>
+	</Packages>
+</Project>

@@ -1,0 +1,337 @@
+// build.mjs prefixes every selector with `.efb-view.SmugglerEfbApp` (the App
+// class name), as the SDK template does, so these styles stay inside our app.
+.smuggler-efb {
+  width: 100%;
+  height: 100%;
+  padding: 4vh 4vw;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: #e8e8e8;
+  background-color: #1d232b;
+  font-size: 2.2vh;
+
+  h2 {
+    margin: 0 0 3vh 0;
+    color: #ffffff;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 1.2vh 1vw;
+    text-align: left;
+    border-bottom: 1px solid #3a434f;
+  }
+
+  th {
+    width: 35%;
+    color: #9aa7b5;
+    font-weight: normal;
+  }
+
+  // M8: tabs on top, the open view fills the rest (the map needs a fixed height; the other views scroll).
+  display: flex;
+  flex-direction: column;
+
+  .view {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .view-tabs {
+    display: flex;
+    gap: 1vw;
+    margin-bottom: 2vh;
+  }
+
+  .tab {
+    padding: 1vh 2vw;
+    color: #9aa7b5;
+    background-color: #2a323c;
+    border: 1px solid #3a434f;
+    font-size: 2vh;
+  }
+
+  .tab.active {
+    color: #ffffff;
+    border-color: #d9a441;
+  }
+
+  .hidden,
+  .view.hidden {
+    display: none;
+  }
+
+  h3,
+  h4 {
+    margin: 2vh 0 1vh 0;
+    color: #ffffff;
+  }
+
+  h4 {
+    color: #9aa7b5;
+    text-transform: uppercase;
+  }
+
+  .mission-none,
+  .mission-modifier {
+    font-weight: bold;
+  }
+
+  .mission-modifier-atRisk {
+    color: #d9a441;
+  }
+
+  .mission-modifier-failed {
+    color: #e05a4f;
+  }
+
+  // M3 task 4c: the radar heat line.
+  .mission-radar {
+    font-weight: bold;
+  }
+
+  .mission-radar-seen,
+  .mission-radar-heat {
+    color: #d9a441;
+  }
+
+  .mission-radar-spotted {
+    color: #e05a4f;
+  }
+
+  // LINK view: the desktop port (same number as the desktop's Settings → EFB).
+  .port-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .port-hint,
+  .port-note {
+    opacity: 0.8;
+  }
+
+  .mission-note {
+    color: #9aa7b5;
+  }
+
+  .mission-requirements {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      margin: 1vh 0;
+    }
+  }
+
+  .req-chip {
+    display: inline-block;
+    min-width: 9vw;
+    margin-right: 1vw;
+    padding: 0.3vh 0.5vw;
+    text-align: center;
+    border: 1px solid #3a434f;
+    color: #9aa7b5;
+  }
+
+  .req-met {
+    color: #4caf7a;
+    border-color: #4caf7a;
+  }
+
+  .req-unmet {
+    color: #e05a4f;
+    border-color: #e05a4f;
+  }
+
+  .req-risk {
+    color: #d9a441;
+    border-color: #d9a441;
+  }
+
+  // M8 EFB cards: a two-column grid of panels in the tablet's palette.
+  .cards-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .card {
+    width: 48.5%;
+    box-sizing: border-box;
+    margin-bottom: 2vh;
+    padding: 1.5vh 1.5vw;
+    background-color: #232b35;
+    border: 1px solid #3a434f;
+    border-top: 3px solid #d9a441;
+
+    h4 {
+      margin: 0 0 1vh 0;
+    }
+
+    th,
+    td {
+      padding: 0.8vh 0.5vw;
+    }
+
+    // A sub-heading row inside a card (the cargo card's TRADE RUN / AIRCRAFT HOLD / AIRPORT STASH).
+    .card-section th {
+      padding-top: 1.5vh;
+      color: #d9a441;
+      text-align: left;
+    }
+  }
+
+  .card-status {
+    margin: 0;
+    font-size: 2.8vh;
+    font-weight: bold;
+  }
+
+  .card-hint,
+  .card-empty {
+    margin: 0.5vh 0 1vh 0;
+    color: #9aa7b5;
+  }
+
+  .tone-good {
+    color: #4caf7a;
+  }
+
+  .tone-warn {
+    color: #d9a441;
+  }
+
+  .tone-bad {
+    color: #e05a4f;
+  }
+
+  .tone-muted {
+    color: #9aa7b5;
+  }
+
+  .xp-bar {
+    height: 1.2vh;
+    margin-top: 1.5vh;
+    background-color: #1d232b;
+    border: 1px solid #3a434f;
+  }
+
+  .xp-bar-fill {
+    height: 100%;
+    background-color: #d9a441;
+  }
+
+  // M8 moving map: canvas left, side panel right (landscape).
+  // Flex all the way down (no percentage heights), and the canvas absolutely
+  // positioned in its wrapper, so it gets a size in Coherent GT as in browsers.
+  .view-map {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .map-root,
+  .map-layout {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .map-canvas-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    border: 1px solid #3a434f;
+  }
+
+  .map-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .map-mode {
+    position: absolute;
+    top: 1vh;
+    left: 1vw;
+    color: #9aa7b5;
+    font-size: 1.8vh;
+  }
+
+  .map-empty {
+    position: absolute;
+    top: 45%;
+    width: 100%;
+    text-align: center;
+    color: #9aa7b5;
+  }
+
+  .map-empty.hidden {
+    display: none;
+  }
+
+  .map-zoom {
+    position: absolute;
+    right: 1vw;
+    bottom: 1vh;
+    display: flex;
+    flex-direction: column;
+
+    .tab {
+      min-width: 4vw;
+      margin-top: 1vh;
+      font-size: 2.6vh;
+    }
+  }
+
+  .map-side {
+    width: 30%;
+    box-sizing: border-box;
+    padding: 0 0 0 1.5vw;
+    overflow-y: auto;
+
+    h4 {
+      margin-top: 0;
+    }
+  }
+
+  .map-row {
+    margin: 0.8vh 0;
+  }
+
+  .map-row-label {
+    display: inline-block;
+    min-width: 40%;
+    color: #9aa7b5;
+  }
+
+  .map-ceiling {
+    font-weight: bold;
+  }
+
+  .map-ceiling-exposed {
+    color: #e05a4f;
+  }
+
+  .map-ceiling-above {
+    color: #d9a441;
+  }
+
+  .map-ceiling-low {
+    color: #4caf7a;
+  }
+
+  .map-ceiling-outside,
+  .map-ceiling-unknown {
+    color: #9aa7b5;
+  }
+}

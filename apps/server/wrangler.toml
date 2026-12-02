@@ -1,0 +1,45 @@
+# Optional online services (BUILD_PLAN §6 M9, phase 1). Built and tested
+# locally only (`pnpm --filter @smuggler/server dev` = wrangler dev --local,
+# `pnpm --filter @smuggler/server test` = Vitest in the local Workers runtime).
+#
+# NOTHING IS DEPLOYED. The IDs below are placeholders. Deploying needs the
+# user's Cloudflare account; never run `wrangler deploy` or `wrangler login`
+# from the build loop (BUILD_PLAN §0 "M9 note").
+#
+# Deploying later (the user, by hand, with their own account):
+#   1. npx wrangler login
+#   2. npx wrangler d1 create smuggler-online   -> paste the printed database_id below
+#   3. npx wrangler d1 migrations apply smuggler-online --remote
+#   4. npx wrangler deploy                      -> prints the https://...workers.dev URL
+#   5. Optional: a Cloudflare WAF rate-limiting rule per IP in front of the Worker.
+#   6. Put the URL in the desktop app's Settings -> Online (or make it the default
+#      DEFAULT_ONLINE_SERVER_URL in packages/shared/src/online.ts).
+#
+# Reading player reports (M9 3c). Reports are only stored: nothing acts on them
+# automatically and there is no admin UI. The operator reads them by hand:
+#   npx wrangler d1 execute smuggler-online --remote --command "SELECT target_type, target_id, target_name, reason, COUNT(*) AS reports, MAX(created_at) AS last_ms FROM reports GROUP BY target_type, target_id, reason ORDER BY reports DESC LIMIT 50"
+# One target's notes, newest first:
+#   npx wrangler d1 execute smuggler-online --remote --command "SELECT day, reason, note, reporter_id FROM reports WHERE target_type = 'crew' AND target_id = '<id>' ORDER BY created_at DESC"
+# (Locally, against `wrangler dev --local`, use --local instead of --remote.)
+
+name = "smuggler-online"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# D1: leaderboards, route share codes and their results, rate-limit counters,
+# and multiplayer crews (profiles, crews, hauls, loads, garage, territory, ledger).
+# Migrations in ./migrations are additive only.
+[[d1_databases]]
+binding = "DB"
+database_name = "smuggler-online"
+database_id = "00000000-0000-0000-0000-000000000000" # placeholder: replaced by `wrangler d1 create` output at deploy time
+migrations_dir = "migrations"
+
+# Durable Object: the live map (positions expire after 90 s; see src/live-map.ts).
+[[durable_objects.bindings]]
+name = "LIVE_MAP"
+class_name = "LiveMap"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveMap"]

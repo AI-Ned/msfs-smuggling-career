@@ -1,0 +1,51 @@
+{
+  "name": "desktop",
+  "productName": "Smuggler (working title)",
+  "version": "0.0.1",
+  "private": true,
+  "description": "MSFS 2024 smuggling-career companion (working title)",
+  "author": "AI-Ned",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "pnpm --filter @smuggler/airportdb gen && pnpm --filter @smuggler/mapdata gen --optional && pnpm --filter @smuggler/terrain gen --optional && electron-vite dev",
+    "build": "pnpm --filter @smuggler/airportdb gen && pnpm --filter @smuggler/terrain gen --optional && electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "test:perf": "vitest run --project measure",
+    "verify:native": "electron scripts/verify-native.cjs",
+    "efb:demo": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ../../packages/sim/scripts/register-ts-resolve.mjs scripts/efb-demo-server.mts",
+    "dist": "pnpm run build && pnpm --filter @smuggler/mapdata gen && pnpm --filter @smuggler/terrain gen && electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "electron-updater": "6.8.11",
+    "node-simconnect": "4.2.1",
+    "ws": "8.23.1"
+  },
+  "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "26.11.0",
+    "@smuggler/airportdb": "workspace:*",
+    "@smuggler/content": "workspace:*",
+    "@smuggler/engine": "workspace:*",
+    "@smuggler/mapdata": "workspace:*",
+    "@smuggler/shared": "workspace:*",
+    "@smuggler/sim": "workspace:*",
+    "@smuggler/terrain": "workspace:*",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "22.20.7",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
+    "@types/ws": "8.18.2",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "maplibre-gl": "6.20.0",
+    "pmtiles": "4.5.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

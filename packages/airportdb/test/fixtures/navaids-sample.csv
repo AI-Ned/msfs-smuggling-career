@@ -1,0 +1,12 @@
+"id","filename","ident","name","type","frequency_khz","latitude_deg","longitude_deg","elevation_ft","iso_country","dme_frequency_khz","dme_channel","dme_latitude_deg","dme_longitude_deg","dme_elevation_ft","slaved_variation_deg","magnetic_variation_deg","usageType","power","associated_airport"
+87538,"Des_Moines_VORTAC_US","DSM","Des Moines","VORTAC",117500,41.4370002746582,-93.64869689941406,940,"US",117500,"122X",,,,7.001,2.006,"BOTH","HIGH","KDSM"
+90474,"London_VOR-DME_GB","LON","London","VOR-DME",113600,51.48720169067383,-0.4666669964790344,110,"GB",113600,"083X",,,,-3.001,-2.243,"BOTH","HIGH","EGLL"
+88134,"Frankfurt_DME_DE","FRD","Frankfurt","DME",115900,50.03049850463867,8.567049980163574,441,"DE",115900,"106X",,,,,0.463,"TERMINAL","MEDIUM","EDDF"
+85183,"Aalborg_TACAN_DK","AAL","Aalborg","TACAN",116700,57.10390090942383,9.992810249328613,57,"DK",116700,"114X",,,,1.008,0.598,"BOTH","HIGH","EKYT"
+85050,"Williams_Harbour_NDB_CA","1A","Williams Harbour","NDB",373,52.55889892578125,-55.78219985961914,70,"CA",,,,,,,-23.072,"LO","MEDIUM","CCA6"
+85065,"Grand_Forks_NDB-DME_CA","2J","Grand Forks","NDB-DME",250,49.01750183105469,-118.42400360107422,1720,"CA",109700,"034X",,,,,17.114,"LO","LOW","CZGF"
+900001,"Synthetic_VOR","SYV","Synthetic, ""quoted"" VOR","VOR",108000,10.5,20.5,,"XA",,,,,,,,"LO","LOW",
+900002,"Synthetic_unknown_type","SYU","Synthetic unknown type","LOCALIZER",109100,10.5,20.5,,"XA",,,,,,,,"LO","LOW",
+900003,"Synthetic_no_ident","","Synthetic no ident","VOR",110000,10.5,20.5,,"XA",,,,,,,,"LO","LOW",
+900004,"Synthetic_bad_lat","SYL","Synthetic bad latitude","NDB",300,95.0,20.5,,"XA",,,,,,,,"LO","LOW",
+900005,"Synthetic_no_freq","SYF","Synthetic no frequency","VOR",,10.5,-180,,"XA",,,,,,,,"LO","LOW",

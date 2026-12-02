@@ -1,0 +1,8 @@
+{
+  // Tests run under Node (Vitest); the app sources stay free of Node types.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src", "test", "harness"]
+}

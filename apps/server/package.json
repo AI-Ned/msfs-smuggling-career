@@ -1,0 +1,26 @@
+{
+  "name": "@smuggler/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Optional online services (M9): opt-in leaderboards, live map, route share codes and multiplayer crews. Cloudflare Worker + D1 + Durable Objects; built and tested locally only.",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "db:migrate:local": "wrangler d1 migrations apply smuggler-online --local",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@smuggler/content": "workspace:*",
+    "@smuggler/engine": "workspace:*",
+    "@smuggler/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.2",
+    "@cloudflare/workers-types": "5.20261201.1",
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.170.0"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@smuggler/sim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tracker": "./src/tracker/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run",
+    "probe:airports": "node --experimental-strip-types --experimental-sqlite --disable-warning=ExperimentalWarning --import ./scripts/register-ts-resolve.mjs scripts/probe-airports.ts",
+    "probe:failures": "node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./scripts/register-ts-resolve.mjs scripts/probe-failures.ts"
+  },
+  "dependencies": {
+    "@smuggler/content": "workspace:*",
+    "@smuggler/shared": "workspace:*",
+    "node-simconnect": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

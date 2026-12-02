@@ -1,0 +1,30 @@
+{
+  "name": "@smuggler/efb",
+  "version": "0.0.1",
+  "private": true,
+  "description": "MSFS 2024 EFB tablet app (working title), built from the SDK EFB Template App",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run",
+    "build": "pnpm run typecheck && node build.mjs",
+    "watch": "node build.mjs --watch",
+    "harness": "node build-harness.mjs",
+    "package": "pnpm run build && node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@fal-works/esbuild-plugin-global-externals": "2.1.2",
+    "@microsoft/msfs-efb-api": "1.0.2",
+    "@microsoft/msfs-sdk": "2.1.1",
+    "@smuggler/content": "workspace:*",
+    "@smuggler/shared": "workspace:*",
+    "@types/node": "22.20.7",
+    "esbuild": "0.21.5",
+    "esbuild-copy-static-files": "0.1.0",
+    "esbuild-sass-plugin": "3.3.1",
+    "postcss": "8.4.49",
+    "postcss-prefix-selector": "1.16.1",
+    "typescript": "5.6.3",
+    "vitest": "5.1.2"
+  }
+}

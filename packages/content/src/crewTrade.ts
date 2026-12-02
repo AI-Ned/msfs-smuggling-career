@@ -1,0 +1,72 @@
+/**
+ * Remote crew trading's text (deep dive §8 "Remote trading (L20)"; BUILD_PLAN
+ * §6 M6 item 4). Original wording. The keyed `failure` group mirrors the
+ * @smuggler/shared CrewTradeFailure union (crewTrade.ts); the renderer
+ * indexes it by that union, so typecheck keeps them in step.
+ */
+export const CREW_TRADE_TEXT = {
+  heading: 'CREW TRADING',
+  intro: (pct: string) => `A crew member buys or sells at their own field for you, loading or unloading a plane of yours parked there. They take ${pct} of the goods’ value, both ways.`,
+  locked: (level: number) => `Crew trading opens at level ${level}.`,
+  noMembers: 'Nobody on your roster yet. Hire crew on the Crew tab.',
+  member: (name: string, station: string, cap: number) => `${name} at ${station} · carries ${cap} units per errand`,
+  stationName: (code: string, name: string | null) => (name ? `${code} ${name}` : code),
+  aircraftLabel: 'Plane',
+  aircraftLoad: (name: string, load: string, capacity: string) => `${name} · ${load} of ${capacity}`,
+  holdEmpty: 'Hold empty.',
+  buyHeading: 'Buy here',
+  sellHeading: 'Sell from the hold',
+  sellNone: 'Nothing aboard that this field buys today.',
+  buyNone: 'Nothing for sale here today.',
+  columns: { good: 'Good', price: 'Price', capLeft: 'Limit left', units: 'Units' },
+  maxUnits: (n: number) => `max ${n}`,
+  buyButton: 'BUY',
+  sellButton: 'SELL',
+  quoteHeading: 'Quote',
+  quote: {
+    buy: (units: number, good: string, code: string) => `Buy ${units} × ${good} at ${code}`,
+    sell: (units: number, good: string, code: string) => `Sell ${units} × ${good} at ${code}`,
+    price: (amount: string) => `Price ${amount} each`,
+    goods: (amount: string) => `Goods ${amount}`,
+    commission: (amount: string) => `Crew commission ${amount}`,
+    netBuy: (amount: string) => `You pay ${amount}`,
+    netSell: (amount: string) => `You get ${amount}`,
+    debt: (amount: string) => `of which ${amount} clears crash debt`,
+  },
+  confirmButton: 'CONFIRM',
+  cancelButton: 'CANCEL',
+  done: { buy: 'Bought. The goods are in the hold.', sell: 'Sold. The money is yours.' },
+  /** Why a remote trade was refused (CrewTradeFailure), or why a member can't trade now. */
+  failure: {
+    noCareer: 'Start a career first.',
+    crewTradeLocked: 'Crew trading is not open at your level yet.',
+    memberNotFound: 'That crew member is no longer on your roster.',
+    memberOnRun: 'On a run: back when they land.',
+    notOwned: 'No plane of yours at their field.',
+    unknownAircraft: 'That plane’s type is unknown; set it up in the Hangar first.',
+    notAtStation: 'That plane isn’t parked at their field.',
+    classTooHigh: 'That plane is above the class their rank can fly.',
+    onMission: 'That plane is flying your current job.',
+    crewFlown: 'Another crew member is flying that plane.',
+    grounded: 'That plane is grounded until it is repaired.',
+    noMarket: 'No market at their field today.',
+    notTraded: 'Their field doesn’t trade that good today.',
+    badUnits: 'Pick a whole number of units.',
+    overCarryCap: 'More than they can carry in one errand.',
+    capReached: 'Past today’s limit for that tier at their field.',
+    overCapacity: 'That won’t fit in the hold.',
+    cannotAfford: 'Not enough cash for the goods and the commission.',
+    notAboard: 'There isn’t that much aboard.',
+    quoteChanged: 'The numbers changed since the quote. Check the new quote and confirm again.',
+    error: 'Could not save the trade. Nothing changed.',
+  },
+  failed: 'Could not load crew trading.',
+  /** "Move a plane to them" (§8 [C] one-click fix): the Hangar's ferry (Relocate) to the member's field. */
+  movePlane: {
+    label: 'Move a plane to them',
+    placeholder: 'Pick a plane to ferry',
+    option: (name: string, fromCode: string, fee: string) => `${name} at ${fromCode} · ${fee}`,
+    button: 'MOVE A PLANE HERE',
+    none: 'No plane of yours can be ferried there now.',
+  },
+} as const;

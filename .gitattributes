@@ -1,0 +1,23 @@
+# Normalise text files to LF in the repo (stops CRLF warnings on Windows).
+* text=auto eol=lf
+
+# Binary: never touch line endings or diff as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.webp binary
+*.db binary
+*.sqlite binary
+*.exe binary
+*.dll binary
+*.node binary
+*.zip binary
+*.7z binary
+*.pmtiles binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+tools/telemetry-fixtures/synthetic/*.json -diff linguist-generated

@@ -1,0 +1,105 @@
+/**
+ * @smuggler/mapdata: the offline map's bundled data (M4 basemap, BUILD_PLAN §0).
+ * Pure helpers shared by the generator (scripts/gen.ts) and the desktop main
+ * process: file names and the [D] max zoom, the PMTiles v3 format codec, the
+ * low-zoom extract planner and the bundled glyph ranges.
+ */
+export {
+  BASEMAP_FILE,
+  BASEMAP_GENERATOR_VERSION,
+  BASEMAP_MANIFEST_FILE,
+  BASEMAP_MAX_ZOOM,
+  GLYPHS_DIR,
+  isManifestCurrent,
+  pickBuild,
+  PROTOMAPS_SCHEMA_MAJOR,
+  type BasemapManifest,
+  type ProtomapsBuild,
+} from './basemap.ts';
+export {
+  allGlyphRangeNames,
+  GLYPH_FONTSTACKS,
+  GLYPH_RANGE_COUNT,
+  GLYPHS_SOURCE_COMMIT,
+  glyphRangeName,
+  isGlyphFontstack,
+  isGlyphRangeName,
+  type GlyphFontstack,
+} from './glyphs.ts';
+export {
+  Compression,
+  decodeDirectory,
+  decodeHeader,
+  encodeDirectory,
+  encodeHeader,
+  HEADER_BYTES,
+  ROOT_MAX_BYTES,
+  TileType,
+  tileCountThroughZoom,
+  zoomOfTileId,
+  zxyToTileId,
+  type DirEntry,
+  type PmtilesHeader,
+} from './pmtiles-format.ts';
+export {
+  buildArchiveHead,
+  buildDirectories,
+  collectEntriesBelow,
+  extractMetadata,
+  planPrefixExtract,
+  type ExtractPlan,
+  type ZoomStats,
+} from './extract.ts';
+// Optional real-chart layers (M4 Map phase 2): user-run download scripts, read by the desktop main process.
+export {
+  AIRAC_ANCHOR,
+  AIRAC_CYCLE_DAYS,
+  airacFromIdent,
+  airacOn,
+  CHART_FILES,
+  CHART_LAYER_IDS,
+  CHART_TILE_SIZE,
+  CHARTS_DIR,
+  CHARTS_GENERATOR_VERSION,
+  FAA_CYCLE_DAYS,
+  FAA_EDITION_ANCHOR,
+  FAA_SECTIONALS,
+  FAA_TILING,
+  faaEditionOn,
+  faaFolderDate,
+  faaSectionalZipUrl,
+  isChartLayerId,
+  OFM_REGIONS,
+  ofmMbtilesUrlFrom,
+  ofmPublicationUrl,
+  parseChartMetadata,
+  previousAirac,
+  previousFaaEdition,
+  resolveFaaCharts,
+  resolveOfmRegions,
+  tmsRowToY,
+  utcDate,
+  type AiracCycle,
+  type ChartArchiveMetadata,
+  type ChartLayerId,
+  type FaaSectional,
+  type LatLonDeg,
+  type OfmRegion,
+} from './charts.ts';
+export { GRS80, lambertConformalConic, type LccParams } from './lcc.ts';
+export {
+  cornersBox,
+  insideQuad,
+  mercatorPixelToLonLat,
+  PaletteQuantizer,
+  parentTile,
+  projectedQuad,
+  reserveTransparentIndex,
+  tileRange,
+  warpTile,
+  type ChartPalette,
+  type ChartRaster,
+  type Projection,
+  type WarpOptions,
+  type XY,
+} from './chart-warp.ts';

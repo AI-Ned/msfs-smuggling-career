@@ -1,0 +1,35 @@
+{
+  "name": "@smuggler/airportdb",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./airport-points": {
+      "types": "./generated/airport-points.d.ts",
+      "default": "./generated/airport-points.js"
+    },
+    "./navaid-points": {
+      "types": "./generated/navaid-points.d.ts",
+      "default": "./generated/navaid-points.js"
+    },
+    "./db": "./src/db/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run",
+    "gen": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/gen.ts"
+  },
+  "dependencies": {
+    "@smuggler/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "22.20.7",
+    "better-sqlite3": "13.2.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

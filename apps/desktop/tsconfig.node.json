@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["electron.vite.config.mts", "vitest.config.mts", "src/main", "src/preload", "test/main", "scripts/efb-demo-server.mts"]
+}

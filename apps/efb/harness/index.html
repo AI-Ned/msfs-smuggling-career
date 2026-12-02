@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>EFB cards harness (dev only)</title>
+    <link rel="stylesheet" href="harness.css" />
+    <style>
+      /* The page frame only; the cards and map use the app's own stylesheet. */
+      body {
+        margin: 0;
+        background: #0e1217;
+        font-family: sans-serif;
+      }
+      .tablet {
+        width: 1280px;
+        height: 800px;
+        margin: 0 0 8px 0;
+      }
+      .tablet-short {
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The same wrapper classes the EFB gives the app (.efb-view.<App class>), so the prefixed CSS applies. -->
+    <div class="efb-view SmugglerEfbApp">
+      <div class="smuggler-efb tablet tablet-short">
+        <p id="link"></p>
+        <div id="cards"></div>
+      </div>
+      <div class="smuggler-efb tablet" style="height: 800px">
+        <div id="map" class="map-root"></div>
+      </div>
+    </div>
+    <script src="harness.js"></script>
+  </body>
+</html>

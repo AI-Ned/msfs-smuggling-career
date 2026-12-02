@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Runs in the Electron main process; node-simconnect's typings use Node's Buffer/EventEmitter.
+    "types": ["node"]
+  },
+  "include": ["src"]
+}
