@@ -237,6 +237,15 @@ importers:
 
   packages/mapdata:
     devDependencies:
+      '@mapbox/vector-tile':
+        specifier: 3.0.0
+        version: 3.0.0
+      '@maplibre/geojson-vt':
+        specifier: 7.0.1
+        version: 7.0.1
+      '@maplibre/vt-pbf':
+        specifier: 4.3.3
+        version: 4.3.3
       '@types/better-sqlite3':
         specifier: 9.6.0
         version: 9.6.0
@@ -252,6 +261,9 @@ importers:
       geotiff:
         specifier: 3.0.5
         version: 3.0.5
+      pbf:
+        specifier: 5.2.1
+        version: 5.2.1
       pmtiles:
         specifier: 4.5.0
         version: 4.5.0

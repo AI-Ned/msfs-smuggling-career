@@ -1,0 +1,29 @@
+{
+  "content": [
+    {
+      "path": "html_ui/efb_ui/efb_apps/smugglerefbapp/assets/app-icon.svg",
+      "size": 513,
+      "date": 134407954860000000
+    },
+    {
+      "path": "html_ui/efb_ui/efb_apps/smugglerefbapp/smugglerefbapp.css",
+      "size": 7440,
+      "date": 134407954860000000
+    },
+    {
+      "path": "html_ui/efb_ui/efb_apps/smugglerefbapp/smugglerefbapp.css.map",
+      "size": 28153,
+      "date": 134407954860000000
+    },
+    {
+      "path": "html_ui/efb_ui/efb_apps/smugglerefbapp/smugglerefbapp.js",
+      "size": 569712,
+      "date": 134407954860000000
+    },
+    {
+      "path": "html_ui/efb_ui/efb_apps/smugglerefbapp/smugglerefbapp.js.map",
+      "size": 1347364,
+      "date": 134407954860000000
+    }
+  ]
+}

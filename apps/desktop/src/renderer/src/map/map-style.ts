@@ -6,7 +6,7 @@ import type {
   SourceSpecification,
   StyleSpecification,
 } from 'maplibre-gl';
-import { MAP_CHART_STYLE, MAP_DROP_ZONE_STYLE, MAP_STEP_STYLE, MAP_TERRAIN_STYLE } from '@smuggler/content';
+import { MAP_AIRSPACE_STYLE, MAP_CHART_STYLE, MAP_DROP_ZONE_STYLE, MAP_STEP_STYLE, MAP_TERRAIN_STYLE } from '@smuggler/content';
 import type { ChartLayerId } from '@smuggler/shared';
 import { CHART_COLORS } from './map-icons';
 
@@ -177,6 +177,8 @@ export interface MapStyleInput {
   attribution: { land: string; airports: string };
   /** The optional chart layers whose local files are present (M4 Map phase 2); none when omitted. */
   charts?: readonly ChartSourceInput[];
+  /** The bundled openAIP airspace overlay (M4 item 4); null or omitted when the archive is missing. */
+  airspace?: AirspaceSourceInput | null;
 }
 
 /**
@@ -798,6 +800,10 @@ export function buildMapStyle(input: MapStyleInput): StyleSpecification {
   }
   // The real charts (hidden until toggled) cover the basemap; navaids, airports and the job overlay stay on top.
   layers.push(...charts.layers);
+  // The airspace overlay (hidden until toggled) goes over the basemap and any chart, under navaids, airports and the job overlay.
+  const airspace = airspaceLayers(input.airspace ?? null, withText);
+  Object.assign(sources, airspace.sources);
+  layers.push(...airspace.layers);
   sources[RADAR_RING_SOURCE_ID] = { type: 'geojson', data: EMPTY_COLLECTION };
   sources[RADAR_SITE_SOURCE_ID] = { type: 'geojson', data: EMPTY_COLLECTION };
   sources[JOB_ROUTE_SOURCE_ID] = { type: 'geojson', data: EMPTY_COLLECTION };
@@ -877,4 +883,158 @@ export function chartLayers(charts: readonly ChartSourceInput[]): { sources: Rec
     });
   }
   return { sources, layers };
+}
+
+// ---- the openAIP airspace overlay (M4 item 4) ----
+
+/** The bundled airspace archive as the style sees it: vector tiles over the `smuggler-airspace` protocol. */
+export interface AirspaceSourceInput {
+  /** Tile URL template with {z}/{x}/{y}. */
+  tiles: string;
+  minZoom: number;
+  maxZoom: number;
+  attribution: string;
+}
+
+export const AIRSPACE_SOURCE_ID = 'airspace';
+/** The MVT layer inside every tile (the same name as @smuggler/mapdata AIRSPACE_TILE_LAYER; airspace-layer.test.ts compares them). */
+export const AIRSPACE_SOURCE_LAYER = 'airspace';
+/** Layers the AIRSPACE toggle shows and hides: tinted special-use areas, solid and dashed outlines, then the labels (only with glyphs). */
+export const AIRSPACE_LAYER_IDS = ['airspace-fill', 'airspace-line', 'airspace-line-dashed', 'airspace-label'] as const;
+
+type AirspaceTypes = typeof MAP_AIRSPACE_STYLE.types;
+type AirspaceGroup = AirspaceTypes[keyof AirspaceTypes]['group'];
+
+type MatchLabel = number | string | number[] | string[];
+type MatchOutput = number | string | ExpressionSpecification;
+
+/**
+ * `['match', input, label, output, …, fallback]` from a run-time list of arms.
+ * MapLibre's ExpressionSpecification types `match` as a fixed tuple, which a
+ * spread arm list can't satisfy, hence the one cast; the tests run every
+ * built style through validateStyleMin.
+ */
+function matchExpression(input: ExpressionSpecification, arms: readonly (readonly [MatchLabel, MatchOutput])[], fallback: MatchOutput): ExpressionSpecification {
+  return ['match', input, ...arms.flat(), fallback] as unknown as ExpressionSpecification;
+}
+
+/** The openAIP type codes in one look group. */
+function airspaceCodesOf(pred: (group: AirspaceGroup) => boolean): number[] {
+  return Object.entries(MAP_AIRSPACE_STYLE.types)
+    .filter(([, t]) => pred(t.group))
+    .map(([code]) => Number(code));
+}
+
+const AIRSPACE_NON_CONTROLLED = ['prohibited', 'restricted', 'danger', 'military', 'mandatory'] as const;
+
+/** A per-group value: one `match` arm per non-controlled group, then the controlled fallback. */
+function airspaceByGroup(value: (group: Exclude<AirspaceGroup, 'controlled'>) => string | number, controlled: MatchOutput): ExpressionSpecification {
+  const arms: [number[], string | number][] = [];
+  for (const g of AIRSPACE_NON_CONTROLLED) {
+    const codes = airspaceCodesOf((group) => group === g);
+    if (codes.length > 0) arms.push([codes, value(g)]);
+  }
+  return matchExpression(['get', 'ty'], arms, controlled);
+}
+
+/** Outline (and tint) colour: special-use areas by group, controlled airspace by ICAO class. */
+export function airspaceColourExpression(): ExpressionSpecification {
+  const s = MAP_AIRSPACE_STYLE;
+  const byClass = matchExpression(['coalesce', ['get', 'c'], ''], Object.entries(s.classColours), s.groups.controlled.colour);
+  return airspaceByGroup((g) => s.groups[g].colour, byClass);
+}
+
+/** True for the dashed outlines: the dashed groups, and controlled airspace in the dashed classes. */
+export function airspaceDashedExpression(): ExpressionSpecification {
+  const s = MAP_AIRSPACE_STYLE;
+  const dashedGroups = airspaceCodesOf((g) => g !== 'controlled' && s.groups[g].dashed);
+  const controlled = airspaceCodesOf((g) => g === 'controlled');
+  return [
+    'any',
+    ['match', ['get', 'ty'], dashedGroups, true, false],
+    ['all', ['match', ['get', 'ty'], controlled, true, false], ['match', ['coalesce', ['get', 'c'], ''], [...s.dashedClasses], true, false]],
+  ] as ExpressionSpecification;
+}
+
+/** The label: "CTR D  SFC–2500"; from `nameMinZoom` the name goes first ("ANTWERP CTR · CTR D  SFC–2500"). */
+export function airspaceLabelExpression(): ExpressionSpecification {
+  const s = MAP_AIRSPACE_STYLE;
+  const tags = Object.entries(s.types).map(([code, t]) => [Number(code), t.tag] as const);
+  const short: ExpressionSpecification = [
+    'concat',
+    matchExpression(['get', 'ty'], tags, ''),
+    ['case', ['has', 'c'], ['concat', ' ', ['get', 'c']], ''],
+    '  ',
+    ['get', 'lo'],
+    '–',
+    ['get', 'hi'],
+  ] as ExpressionSpecification;
+  return ['step', ['zoom'], short, s.nameMinZoom, ['concat', ['get', 'n'], ' · ', short]] as ExpressionSpecification;
+}
+
+/**
+ * The airspace overlay: one vector source and up to four layers, hidden until
+ * the AIRSPACE toggle is switched on (optional and off by default). Drawn
+ * from MAP_AIRSPACE_STYLE.minZoom; MapLibre overzooms the archive's top zoom.
+ * The look is [D] in packages/content (MAP_AIRSPACE_STYLE).
+ */
+export function airspaceLayers(airspace: AirspaceSourceInput | null, withText: boolean): { sources: Record<string, SourceSpecification>; layers: LayerSpecification[] } {
+  if (!airspace) return { sources: {}, layers: [] };
+  const s = MAP_AIRSPACE_STYLE;
+  const colour = airspaceColourExpression();
+  const dashed = airspaceDashedExpression();
+  const width = airspaceByGroup((g) => s.groups[g].widthPx, s.groups.controlled.widthPx);
+  const tinted = airspaceCodesOf((g) => s.groups[g].fillOpacity > 0);
+  const common = { source: AIRSPACE_SOURCE_ID, 'source-layer': AIRSPACE_SOURCE_LAYER, minzoom: s.minZoom } as const;
+  const hidden = { visibility: 'none' } as const;
+  const layers: LayerSpecification[] = [
+    {
+      id: AIRSPACE_LAYER_IDS[0],
+      type: 'fill',
+      ...common,
+      filter: ['match', ['get', 'ty'], tinted, true, false],
+      layout: hidden,
+      paint: { 'fill-color': colour, 'fill-opacity': airspaceByGroup((g) => s.groups[g].fillOpacity, s.groups.controlled.fillOpacity), 'fill-antialias': false },
+    },
+    {
+      id: AIRSPACE_LAYER_IDS[1],
+      type: 'line',
+      ...common,
+      filter: ['!', dashed],
+      layout: { ...hidden, 'line-join': 'round' },
+      paint: { 'line-color': colour, 'line-width': width, 'line-opacity': s.opacity },
+    },
+    {
+      id: AIRSPACE_LAYER_IDS[2],
+      type: 'line',
+      ...common,
+      filter: dashed,
+      layout: hidden,
+      paint: { 'line-color': colour, 'line-width': width, 'line-opacity': s.opacity, 'line-dasharray': [...s.dash] },
+    },
+  ];
+  if (withText) {
+    layers.push({
+      id: AIRSPACE_LAYER_IDS[3],
+      type: 'symbol',
+      ...common,
+      minzoom: Math.max(s.minZoom, s.labelMinZoom),
+      layout: {
+        ...hidden,
+        'symbol-placement': 'line',
+        'symbol-spacing': s.labelSpacingPx,
+        'text-field': airspaceLabelExpression(),
+        'text-font': FONT_MEDIUM,
+        'text-size': s.labelSizePx,
+        'text-keep-upright': true,
+      },
+      paint: { 'text-color': colour, 'text-halo-color': '#ffffff', 'text-halo-width': 1.5, 'text-opacity': s.opacity },
+    });
+  }
+  return {
+    sources: {
+      [AIRSPACE_SOURCE_ID]: { type: 'vector', tiles: [airspace.tiles], minzoom: airspace.minZoom, maxzoom: airspace.maxZoom, attribution: airspace.attribution },
+    },
+    layers,
+  };
 }

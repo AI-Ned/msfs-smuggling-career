@@ -140,3 +140,72 @@ Layer opacity 0.95 and no fade (`MAP_CHART_STYLE` in `@smuggler/content`).
 Measured: Hawaiian Islands, edition 29 Oct 2026, was a 27 MB download and
 became 786 tiles (6.9 MB) in 45 s. open flightmaps EBBU, AIRAC 2612, was
 6.7 MB and became 291 tiles (6.4 MB).
+
+## openAIP airspace overlay (M4 item 4)
+
+The Map tab's AIRSPACE layer: openAIP airspaces (CC BY-NC 4.0) as bundled
+vector tiles. Unlike the chart layers it **is** bundled, because it is small
+and needs no account.
+
+`pnpm --filter @smuggler/mapdata gen:airspace`. Options:
+
+- `--refresh`: rebuild now from fresh exports. Without it the archive is
+  rebuilt only when it is missing, from an older generator, or at least 28 days
+  old ([D] one AIRAC cycle, `AIRSPACE_TILING.maxAgeDays`). A current archive
+  means no network request at all.
+- `--optional`: warn instead of failing. `pnpm dev` uses this, so an offline
+  checkout still starts (no AIRSPACE toggle then). The desktop `dist` script
+  runs it without `--optional`.
+
+**Source:** openAIP's documented bulk export (https://www.openaip.net/docs,
+"Data Exports"): the per-country `<cc>_asp.json` files in the public bucket
+`https://storage.openaip.net/openaip-system-exports/`. They are anonymous
+downloads: **no openAIP account or API key** is needed, read or sent, so the
+build and the public repository work for everyone. The script lists the
+bucket (S3 ListObjectsV2, about 6 requests of 1,000 keys) and downloads only
+the files whose ETag changed since the last run (4 at a time). They are cached
+in `.cache/airspace/` (gitignored) with `etags.json`. A first run is 132 files,
+about 102 MB, 138 requests in all.
+
+**New git worktrees:** copy `generated/airspace.pmtiles` (and, to skip the
+download on a refresh, `.cache/airspace/`) from the main checkout.
+
+Output (gitignored): `generated/airspace.pmtiles`, gzip Mapbox Vector Tiles,
+one layer `airspace`, zooms 6–9 (`AIRSPACE_TILING`, [D]), written to a temp
+name and renamed when complete. electron-builder copies it to
+`resources/map/airspace.pmtiles`; the main process (`AirspaceTiles` in
+`apps/desktop/src/main/map/map-data.ts`) serves tiles over IPC
+(`map:readAirspaceTile`, z/x/y validated) and the renderer reads them through
+the `smuggler-airspace://` protocol, so the CSP stays `connect-src 'self'`.
+
+How it is built (`src/airspace.ts`, `scripts/airspace.ts`,
+`scripts/airspace/tiles.ts`):
+
+1. Keep the drawn types (`AIRSPACE_TYPES`, [D]): CTR/MCTR, ATZ/MATZ/HTZ, TMA,
+   CTA (classes A–D only, [D]: the US export files ~4,300 class E areas as
+   CTAs), LTA, restricted, danger, prohibited, TMZ/RMZ, TRA/TSA/MTA, alert and
+   warning areas. FIR/UIR/ACC/FIS sectors, ADIZ, airways and routes, gliding
+   and sporting areas and type 0 "Other" are left out.
+2. Turn each record into a feature with short properties: `ty` (openAIP type
+   code), `c` (ICAO class letter, when it has one), `lo`/`hi` (chart text:
+   `SFC`, `1500 AGL`, `2500` for ft MSL, `FL95`, `UNL` from 99,000 ft, [D]) and
+   `n` (the name, at most 40 characters).
+3. Split the planet by z6 tiles. For each z6 tile, a geojson-vt index over the
+   features touching it (plus the tile buffer) is drilled down to z9; empty
+   tiles are not written. vt-pbf encodes each tile; it is stored gzipped.
+4. Fail when the file is over the [D] budget (`AIRSPACE_TILING.budgetBytes`,
+   30 MB) rather than bundle it.
+
+The look (colours by class and group, dashes, labels, the zooms drawn from) is
+[D] in `@smuggler/content` (`MAP_AIRSPACE_STYLE`).
+
+[D] numbers measured on the 2026-12-03 exports (132 files, 34,865 airspaces,
+22,011 drawn), z6 up to:
+
+| Max zoom | Tiles | Size |
+|---|---|---|
+| 8 | 20,260 | 7.4 MB |
+| **9** | **73,663** | **13.9 MB** (chosen) |
+| 10 | 273,242 | 27.8 MB |
+
+A full build takes about 15 s plus the download.

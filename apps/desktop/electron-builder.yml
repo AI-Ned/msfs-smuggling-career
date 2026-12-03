@@ -40,6 +40,11 @@ extraResources:
     to: map/basemap.json
   - from: ../../packages/mapdata/generated/glyphs
     to: map/glyphs
+  # The openAIP airspace overlay (M4 item 4; CC BY-NC 4.0), vector tiles built
+  # by `pnpm --filter @smuggler/mapdata gen:airspace` (run by dist; optional in
+  # dev) from openAIP's public exports. No API key is involved or shipped.
+  - from: ../../packages/mapdata/generated/airspace.pmtiles
+    to: map/airspace.pmtiles
   # Licences and attributions of the bundled data and libraries (ODbL basemap,
   # OFL glyphs, BSD-3 PMTiles, ...), shipped as resources/THIRD_PARTY_NOTICES.md.
   - from: ../../THIRD_PARTY_NOTICES.md

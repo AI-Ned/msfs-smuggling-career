@@ -7,14 +7,14 @@
   "author": "AI-Ned",
   "main": "./out/main/index.js",
   "scripts": {
-    "dev": "pnpm --filter @smuggler/airportdb gen && pnpm --filter @smuggler/mapdata gen --optional && pnpm --filter @smuggler/terrain gen --optional && electron-vite dev",
+    "dev": "pnpm --filter @smuggler/airportdb gen && pnpm --filter @smuggler/mapdata gen --optional && pnpm --filter @smuggler/mapdata gen:airspace --optional && pnpm --filter @smuggler/terrain gen --optional && electron-vite dev",
     "build": "pnpm --filter @smuggler/airportdb gen && pnpm --filter @smuggler/terrain gen --optional && electron-vite build",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
     "test:perf": "vitest run --project measure",
     "verify:native": "electron scripts/verify-native.cjs",
     "efb:demo": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ../../packages/sim/scripts/register-ts-resolve.mjs scripts/efb-demo-server.mts",
-    "dist": "pnpm run build && pnpm --filter @smuggler/mapdata gen && pnpm --filter @smuggler/terrain gen && electron-builder --win nsis --publish never"
+    "dist": "pnpm run build && pnpm --filter @smuggler/mapdata gen && pnpm --filter @smuggler/mapdata gen:airspace && pnpm --filter @smuggler/terrain gen && electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",

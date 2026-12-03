@@ -19,8 +19,10 @@ interface Slot {
 }
 
 export interface FinishOptions {
-  /** PMTiles tile type (TileType.png / jpeg). */
+  /** PMTiles tile type (TileType.png / jpeg / mvt). */
   tileType: number;
+  /** How the stored tiles are compressed (Compression.*); default none (the raster charts). */
+  tileCompression?: number;
   metadata: Record<string, unknown>;
 }
 
@@ -154,7 +156,7 @@ export class TileStore {
       numTileContents: byHash.size,
       clustered: true,
       internalCompression: Compression.gzip,
-      tileCompression: Compression.none,
+      tileCompression: opts.tileCompression ?? Compression.none,
       tileType: opts.tileType,
       minZoom,
       maxZoom,

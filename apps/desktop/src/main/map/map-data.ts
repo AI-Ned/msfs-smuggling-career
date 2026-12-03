@@ -2,6 +2,8 @@ import { closeSync, existsSync, openSync, readFileSync, readSync } from 'node:fs
 import { open, readFile, type FileHandle } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
+  AIRSPACE_FILE,
+  AIRSPACE_TILE_LAYER,
   BASEMAP_FILE,
   BASEMAP_MANIFEST_FILE,
   CHART_FILES,
@@ -14,10 +16,18 @@ import {
   isChartLayerId,
   isGlyphFontstack,
   isGlyphRangeName,
+  parseAirspaceMetadata,
   parseChartMetadata,
   type ChartLayerId as MapdataChartLayerId,
 } from '@smuggler/mapdata';
-import { BASEMAP_MAX_READ_BYTES, type BasemapStatus, type ChartLayerId, type ChartLayerStatus, type TerrainTilesStatus } from '@smuggler/shared';
+import {
+  BASEMAP_MAX_READ_BYTES,
+  type AirspaceTilesStatus,
+  type BasemapStatus,
+  type ChartLayerId,
+  type ChartLayerStatus,
+  type TerrainTilesStatus,
+} from '@smuggler/shared';
 import { parseDemMetadata, PmtilesFileReader, TileType } from '@smuggler/terrain';
 
 /**
@@ -289,5 +299,74 @@ export class ChartTiles {
     this.closed = true;
     for (const chart of this.open.values()) chart?.reader.close();
     this.open.clear();
+  }
+}
+
+// ---- the openAIP airspace overlay (M4 item 4) ----
+
+const NO_AIRSPACE: AirspaceTilesStatus = { available: false, minZoom: null, maxZoom: null, dataDate: null };
+
+/** The bundled airspace archive in the map data folder (mapDataDir): `resources/map/airspace.pmtiles` when packaged. */
+export function airspaceFile(mapDir: string): string {
+  return join(mapDir, AIRSPACE_FILE);
+}
+
+/**
+ * Serves the bundled openAIP airspace tiles (`airspace.pmtiles` in the map
+ * data folder: gzip Mapbox Vector Tiles from packages/mapdata gen:airspace)
+ * to the Map tab, one tile per call, uncompressed. Only that one file is
+ * opened; the renderer sends tile numbers only. Read-only, and it never
+ * throws: a missing file means no AIRSPACE layer; an invalid or failing one
+ * is reported once and then left alone.
+ */
+export class AirspaceTiles {
+  private reader: PmtilesFileReader | null = null;
+  private cachedStatus: AirspaceTilesStatus | null = null;
+  private failed = false;
+  private closed = false;
+
+  constructor(private readonly file: string) {}
+
+  status(): AirspaceTilesStatus {
+    if (this.cachedStatus) return this.cachedStatus;
+    let status = NO_AIRSPACE;
+    if (!this.closed && existsSync(this.file)) {
+      try {
+        const reader = PmtilesFileReader.open(this.file);
+        const meta = parseAirspaceMetadata(reader.metadata());
+        if (reader.header.tileType !== TileType.mvt || !meta || meta.vectorLayer !== AIRSPACE_TILE_LAYER) {
+          reader.close();
+          throw new Error('not an airspace archive made by gen:airspace');
+        }
+        this.reader = reader;
+        status = { available: true, minZoom: reader.header.minZoom, maxZoom: reader.header.maxZoom, dataDate: meta.dataDate };
+      } catch (err) {
+        console.warn(`[map] airspace overlay: ${this.file} is not usable (${err instanceof Error ? err.message : String(err)}); the layer is hidden`);
+      }
+    }
+    this.cachedStatus = status;
+    return status;
+  }
+
+  /** One tile's MVT bytes; empty when the archive has no such tile (or below its zooms); null when unavailable, invalid or failing. */
+  readTile(z: unknown, x: unknown, y: unknown): Uint8Array | null {
+    const status = this.status();
+    if (!status.available || status.maxZoom === null || status.minZoom === null || this.failed || !this.reader) return null;
+    const coords = parseTileCoords(z, x, y, status.maxZoom);
+    if (!coords) return null;
+    if (coords.z < status.minZoom) return new Uint8Array(0);
+    try {
+      return this.reader.getTile(coords.z, coords.x, coords.y) ?? new Uint8Array(0);
+    } catch (err) {
+      this.failed = true;
+      console.warn(`[map] airspace overlay failed (${err instanceof Error ? err.message : String(err)}); no more airspace tiles this session`);
+      return null;
+    }
+  }
+
+  close(): void {
+    this.closed = true;
+    this.reader?.close();
+    this.reader = null;
   }
 }

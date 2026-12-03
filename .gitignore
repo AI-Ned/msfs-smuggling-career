@@ -24,6 +24,8 @@ packages/mapdata/.cache/
 # EFB packaging (apps/efb/scripts/package.mjs): staging and fspackagetool output
 apps/efb/package-build/
 apps/efb/package-out/
+# EFB Community package built without fspackagetool (apps/efb/scripts/community-package.mjs)
+apps/efb/community-out/
 
 # Snapshot of Notes For AI.txt used by the loop notes check (CLAUDE.md step 7)
 .claude/state/

@@ -299,3 +299,43 @@ and labelled **NOT FOR NAVIGATION** while it is on.
 - **better-sqlite3 13.2.0** (`better-sqlite3`), MIT, "Copyright (c) 2017
   Joshua Wise". It reads the open flightmaps MBTiles (SQLite) read-only. The
   app already uses it for its own databases.
+
+## Airspace overlay (M4 item 4)
+
+### openAIP airspace data (`airspace.pmtiles`)
+- Source: openAIP, https://www.openaip.net. The build reads openAIP's
+  documented bulk exports (https://www.openaip.net/docs, "Data Exports"): the
+  per-country `<cc>_asp.json` files in the public bucket
+  `https://storage.openaip.net/openaip-system-exports/`, downloaded
+  anonymously. No openAIP account or API key is used, stored or shipped.
+- Licence: **Creative Commons Attribution-NonCommercial 4.0 International
+  (CC BY-NC 4.0)**, https://creativecommons.org/licenses/by-nc/4.0/. This
+  data is **not** covered by the app's MIT licence. Non-commercial use only:
+  the app is free; anyone who sells a build or a fork that contains this file
+  needs openAIP's permission.
+- What was changed: an adaptation. Only some airspace types are kept (CTR,
+  TMA, CTA in classes A–D, ATZ/MATZ/HTZ, restricted, danger and prohibited
+  areas, TMZ/RMZ, TRA/TSA/MTA, alert and warning areas; see `AIRSPACE_TYPES`
+  in `packages/mapdata/src/airspace.ts`); the limits are rewritten as chart
+  text (SFC, 1500 AGL, 2500, FL95, UNL); names are cut at 40 characters; the
+  polygons are clipped and simplified into vector tiles for zooms 6–9.
+- How it is made: `pnpm --filter @smuggler/mapdata gen:airspace` caches the
+  exports in the gitignored `packages/mapdata/.cache/airspace/` and writes
+  `packages/mapdata/generated/airspace.pmtiles` (gitignored, ~14 MB). The
+  installer ships it as `resources/map/airspace.pmtiles`. The raw exports are
+  not shipped or committed.
+- Attribution shown on the map while the layer is drawn: "Airspace: openAIP,
+  www.openaip.net (CC BY-NC 4.0) · not for navigation". The layer is off by
+  default; while it is on, the note adds NOT FOR NAVIGATION and the data's
+  date.
+
+### Libraries used by the airspace build (not shipped by it)
+- **@maplibre/geojson-vt 7.0.1** (`@maplibre/geojson-vt`), ISC per its
+  package.json, with an MIT LICENSE file, "Copyright (c) 2025 MapLibre
+  contributors". It clips and simplifies the polygons per tile. (MapLibre GL
+  JS, which the app ships, also depends on it.)
+- **@maplibre/vt-pbf 4.3.3** (`@maplibre/vt-pbf`), MIT, "Copyright (c) 2025
+  MapLibre contributors, Copyright (c) 2015 Anand Thakker". It encodes the
+  Mapbox Vector Tiles.
+- **@mapbox/vector-tile 3.0.0** and **pbf 5.2.1**, BSD-3-Clause, "Copyright
+  (c) Mapbox". Tests only: they decode the tiles with the reader MapLibre uses.

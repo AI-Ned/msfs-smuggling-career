@@ -107,6 +107,12 @@ export const ONLINE_TEXT = {
   displayNameHint: (min: number, max: number) => `${min}–${max} letters, digits, spaces, - _ . ; shown to other players`,
   serverUrlLabel: 'Server URL',
   serverUrlHint: 'https:// address, or http:// for a server on this PC',
+  /** The hosted server the app uses unless the player sets another (shared DEFAULT_ONLINE_SERVER_URL). */
+  serverUrlDefault: (url: string) => `Default server: ${url}`,
+  /** Puts the default server back (a normal server change: a server left while online is asked to forget you). */
+  serverUrlReset: 'RESET TO DEFAULT',
+  /** For developers running the Worker locally (shared LOCAL_DEV_SERVER_URL). */
+  serverUrlDevHint: (url: string) => `Developers: run a local server with "pnpm --filter @smuggler/server dev" and set ${url}.`,
   save: 'SAVE',
   needsName: 'Choose a display name to turn online services on.',
   errors: {

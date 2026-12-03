@@ -13,14 +13,19 @@
     "test": "vitest run",
     "gen": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/gen.ts",
     "charts:faa": "node --experimental-strip-types --disable-warning=ExperimentalWarning --max-old-space-size=4096 scripts/charts-faa.ts",
-    "charts:ofm": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/charts-ofm.ts"
+    "charts:ofm": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/charts-ofm.ts",
+    "gen:airspace": "node --experimental-strip-types --disable-warning=ExperimentalWarning --max-old-space-size=4096 scripts/airspace.ts"
   },
   "devDependencies": {
+    "@mapbox/vector-tile": "3.0.0",
+    "@maplibre/geojson-vt": "7.0.1",
+    "@maplibre/vt-pbf": "4.3.3",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "22.20.7",
     "@types/pngjs": "6.0.5",
     "better-sqlite3": "13.2.0",
     "geotiff": "3.0.5",
+    "pbf": "5.2.1",
     "pmtiles": "4.5.0",
     "pngjs": "7.0.0",
     "typescript": "7.0.2",

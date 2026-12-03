@@ -1,0 +1,16 @@
+Packages/
+Packages/placeholder-smuggler-efb/
+Packages/placeholder-smuggler-efb/html_ui/
+Packages/placeholder-smuggler-efb/html_ui/efb_ui/
+Packages/placeholder-smuggler-efb/html_ui/efb_ui/efb_apps/
+Packages/placeholder-smuggler-efb/html_ui/efb_ui/efb_apps/SmugglerEfbApp/
+Packages/placeholder-smuggler-efb/html_ui/efb_ui/efb_apps/SmugglerEfbApp/Assets/
+Packages/placeholder-smuggler-efb/html_ui/efb_ui/efb_apps/SmugglerEfbApp/Assets/app-icon.svg
+Packages/placeholder-smuggler-efb/html_ui/efb_ui/efb_apps/SmugglerEfbApp/SmugglerEfbApp.css
+Packages/placeholder-smuggler-efb/html_ui/efb_ui/efb_apps/SmugglerEfbApp/SmugglerEfbApp.css.map
+Packages/placeholder-smuggler-efb/html_ui/efb_ui/efb_apps/SmugglerEfbApp/SmugglerEfbApp.js
+Packages/placeholder-smuggler-efb/html_ui/efb_ui/efb_apps/SmugglerEfbApp/SmugglerEfbApp.js.map
+Packages/placeholder-smuggler-efb/layout.json
+Packages/placeholder-smuggler-efb/manifest.json
+PackagesMetadata/
+PackagesMetadata/placeholder-smuggler-efb/

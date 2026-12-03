@@ -16,6 +16,14 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    version: '0.0.2',
+    title: 'Signed updates',
+    items: [
+      'The installer and the app are now signed, and the app updates itself from the GitHub Releases page.',
+      'An update is only installed when it carries the same signature as your copy. Turn update checks on or off in Settings.',
+    ],
+  },
+  {
     version: '0.0.1',
     title: 'First early build',
     items: [

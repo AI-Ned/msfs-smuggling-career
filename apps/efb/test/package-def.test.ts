@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { APP_TITLE } from '@smuggler/content';
 import { describe, expect, it } from 'vitest';
 
-// The app id appears in four places that are not TypeScript-linked: the App
+// The app id appears in five places that are not TypeScript-linked: the App
 // class name (the EFB scopes CSS by it), build.mjs, the package definition and
-// the package script. This keeps them in step, and the package title in step
+// the two package scripts. This keeps them in step, and the package title in step
 // with the content's working title.
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -26,6 +26,7 @@ describe('EFB package definition', () => {
     expect(read(`src/${APP_ID}.tsx`)).toContain(`class ${APP_ID} extends App`);
     expect(read('build.mjs')).toContain(`const APP_ID = '${APP_ID}';`);
     expect(read('scripts/package.mjs')).toContain(`const APP_ID = '${APP_ID}';`);
+    expect(read('scripts/community-package.mjs')).toContain(`const APP_ID = '${APP_ID}';`);
   });
 
   it('is listed in the project file', () => {

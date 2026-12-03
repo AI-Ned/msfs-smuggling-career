@@ -10,7 +10,8 @@
     "build": "pnpm run typecheck && node build.mjs",
     "watch": "node build.mjs --watch",
     "harness": "node build-harness.mjs",
-    "package": "pnpm run build && node scripts/package.mjs"
+    "package": "pnpm run build && node scripts/package.mjs",
+    "pack:community": "pnpm run build && node scripts/community-package.mjs"
   },
   "devDependencies": {
     "@fal-works/esbuild-plugin-global-externals": "2.1.2",

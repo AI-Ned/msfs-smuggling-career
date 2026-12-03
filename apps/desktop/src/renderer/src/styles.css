@@ -2489,6 +2489,11 @@ fieldset.settings-row {
   gap: 8px;
 }
 
+/* Settings -> Online: RESET TO DEFAULT beside SAVE. */
+.online-server-reset {
+  margin-left: 8px;
+}
+
 /* Settings -> Online: "Remove me from online services". */
 .online-remove-me {
   margin-top: 12px;

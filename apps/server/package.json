@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Optional online services (M9): opt-in leaderboards, live map, route share codes and multiplayer crews. Cloudflare Worker + D1 + Durable Objects; built and tested locally only.",
+  "description": "Optional online services (M9): opt-in leaderboards, live map, route share codes and multiplayer crews. Cloudflare Worker + D1 + Durable Objects; deployed 2026-12-03, developed and tested locally.",
   "scripts": {
     "dev": "wrangler dev --local",
     "db:migrate:local": "wrangler d1 migrations apply smuggler-online --local",

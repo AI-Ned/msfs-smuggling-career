@@ -2,6 +2,7 @@ import {
   IPC_CHANNELS,
   MAP_MAX_IDENT_LENGTH,
   MAP_MAX_PLACE_CODES,
+  type AirspaceTilesStatus,
   type BasemapStatus,
   type ChartLayerStatus,
   type MapAirportPanel,
@@ -10,7 +11,7 @@ import {
   type TerrainTilesStatus,
 } from '@smuggler/shared';
 import type { IpcHandleRegistry } from '../run/run-ipc';
-import type { ChartTiles, MapData, TerrainTiles } from './map-data';
+import type { AirspaceTiles, ChartTiles, MapData, TerrainTiles } from './map-data';
 import type { MapLayersService } from './map-layers';
 
 /** Registers the Map tab's read-only data channels (M4 basemap). MapData validates every argument. */
@@ -58,4 +59,10 @@ export function registerMapLayersIpc(ipc: IpcHandleRegistry, layers: Pick<MapLay
 export function registerMapChartsIpc(ipc: IpcHandleRegistry, charts: Pick<ChartTiles, 'status' | 'readTile'>): void {
   ipc.handle(IPC_CHANNELS.mapChartLayers, (): ChartLayerStatus[] => charts.status());
   ipc.handle(IPC_CHANNELS.mapReadChartTile, (_event, layer, z, x, y) => charts.readTile(layer, z, x, y));
+}
+
+/** Registers the openAIP airspace overlay's read-only channels (M4 item 4). AirspaceTiles validates the tile numbers. */
+export function registerMapAirspaceIpc(ipc: IpcHandleRegistry, airspace: Pick<AirspaceTiles, 'status' | 'readTile'>): void {
+  ipc.handle(IPC_CHANNELS.mapAirspaceStatus, (): AirspaceTilesStatus => airspace.status());
+  ipc.handle(IPC_CHANNELS.mapReadAirspaceTile, (_event, z, x, y) => airspace.readTile(z, x, y));
 }

@@ -1,5 +1,5 @@
 import { defaultPreferences, FACTIONS, ONLINE_TEXT, RANKS_TEXT, REPORT_TEXT, SANDBOX_TEXT, TABLET_TEXT } from '@smuggler/content';
-import type { OnlineSettingsView, RanksState, SmugglerApi, UpdateState } from '@smuggler/shared';
+import { DEFAULT_ONLINE_SERVER_URL, LOCAL_DEV_SERVER_URL, type OnlineSettingsView, type RanksState, type SmugglerApi, type UpdateState } from '@smuggler/shared';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CareerTab } from '../../src/renderer/src/career/CareerTab';
@@ -10,7 +10,7 @@ import { TabletTab } from '../../src/renderer/src/tablet/TabletTab';
 
 // Render smoke tests (server-side rendering, no DOM) for Settings → Online (M9 phase 1, 2a "remove me") and the Tablet's Ranks app (2a).
 
-const OFF: OnlineSettingsView = { enabled: false, shareLocation: true, displayName: '', serverUrl: 'http://127.0.0.1:8787', lastError: null, serverMayHoldData: false, sandboxOffline: false };
+const OFF: OnlineSettingsView = { enabled: false, shareLocation: true, displayName: '', serverUrl: DEFAULT_ONLINE_SERVER_URL, lastError: null, serverMayHoldData: false, sandboxOffline: false };
 const UPDATE: UpdateState = { currentVersion: '0.0.1', disabledReason: 'dev', phase: 'idle', newVersion: null, percent: null, lastCheckedAtMs: null, error: null };
 
 describe('Online settings (render smoke test)', () => {
@@ -19,10 +19,31 @@ describe('Online settings (render smoke test)', () => {
     expect(html).toContain(`>${ONLINE_TEXT.heading}</h2>`);
     expect(html).toContain(ONLINE_TEXT.enabledLabel);
     expect(html).toContain(ONLINE_TEXT.status.off);
-    expect(html).toContain('http://127.0.0.1:8787');
+    expect(html).toContain('value="https://smuggler-online.pycrawl.workers.dev"');
     // The opt-in is unchecked; the sharing toggle is disabled until online is on.
     expect(html).toMatch(/<input type="checkbox" name="onlineEnabled"\/>/);
     expect(html).toMatch(/<input type="checkbox" name="onlineShareLocation" disabled=""[^>]*\/>/);
+  });
+
+  it('the local dev URL hint shows in dev builds only (installed builds never show it)', () => {
+    const devHint = ONLINE_TEXT.serverUrlDevHint(LOCAL_DEV_SERVER_URL).replace(/"/g, '&quot;');
+    const installed = renderToString(<OnlineSettingsPanel view={OFF} onSave={undefined} onView={() => {}} showDevHint={false} />);
+    expect(installed).not.toContain(devHint);
+    expect(installed).not.toContain('online-server-dev');
+    expect(renderToString(<OnlineSettingsPanel view={OFF} onSave={undefined} onView={() => {}} showDevHint />)).toContain(devHint);
+    // The default follows the build: Vitest runs as a dev build (import.meta.env.DEV true).
+    expect(import.meta.env.DEV).toBe(true);
+    expect(renderToString(<OnlineSettingsPanel view={OFF} onSave={undefined} onView={() => {}} />)).toContain(devHint);
+  });
+
+  it('shows the default server; RESET TO DEFAULT only when another server is set', () => {
+    const html = renderToString(<OnlineSettingsPanel view={OFF} onSave={async () => ({ ok: true, settings: OFF })} onView={() => {}} />);
+    expect(html).toContain(ONLINE_TEXT.serverUrlDefault(DEFAULT_ONLINE_SERVER_URL));
+    expect(html).toMatch(/<button type="button" class="online-server-reset" disabled="">RESET TO DEFAULT<\/button>/);
+    const local: OnlineSettingsView = { ...OFF, serverUrl: LOCAL_DEV_SERVER_URL };
+    const custom = renderToString(<OnlineSettingsPanel view={local} onSave={async () => ({ ok: true, settings: local })} onView={() => {}} />);
+    expect(custom).toContain('value="http://127.0.0.1:8787"');
+    expect(custom).toMatch(/<button type="button" class="online-server-reset">RESET TO DEFAULT<\/button>/);
   });
 
   it('when on, shows the online status and the last server error', () => {

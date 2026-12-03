@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   createOnlineClient,
+  DEFAULT_ONLINE_SERVER_URL,
   isAllowedServerUrl,
   isLeaderboardId,
   isPlayerKey,
+  LOCAL_DEV_SERVER_URL,
   normaliseDisplayName,
   PLAYER_KEY_HEADER,
   type OnlineFetch,
@@ -103,6 +105,14 @@ describe('online validators', () => {
     expect(isAllowedServerUrl('https://example.test/?q=1')).toBe(false);
     expect(isAllowedServerUrl('ftp://example.test')).toBe(false);
     expect(isAllowedServerUrl('')).toBe(false);
+  });
+
+  it('the default is the hosted Worker (deployed 2026-12-03) over https; the local dev URL is plain http to this PC', () => {
+    expect(DEFAULT_ONLINE_SERVER_URL).toBe('https://smuggler-online.pycrawl.workers.dev');
+    expect(isAllowedServerUrl(DEFAULT_ONLINE_SERVER_URL)).toBe(true);
+    expect(LOCAL_DEV_SERVER_URL).toBe('http://127.0.0.1:8787');
+    expect(isAllowedServerUrl(LOCAL_DEV_SERVER_URL)).toBe(true);
+    expect(isAllowedServerUrl('http://smuggler-online.pycrawl.workers.dev')).toBe(false);
   });
 
   it('display names: trimmed, inner spaces collapsed, 3-20 of letters, digits, space - _ .', () => {

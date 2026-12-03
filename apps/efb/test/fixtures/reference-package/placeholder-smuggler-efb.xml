@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder names (BUILD_PLAN §0). The Title must stay "<APP_TITLE> EFB"
+     from packages/content; test/package-def.test.ts checks it. The OutputDir
+     folder must equal the App class name (APP_ID in build.mjs). -->
+<AssetPackage Version="0.0.1">
+	<ItemSettings>
+		<ContentType>MISC</ContentType>
+		<Title>Smuggler (working title) EFB</Title>
+		<Manufacturer/>
+		<Creator>Placeholder</Creator>
+	</ItemSettings>
+	<Flags>
+		<VisibleInStore>false</VisibleInStore>
+		<CanBeReferenced>true</CanBeReferenced>
+	</Flags>
+	<PackageOrderHint>MISC</PackageOrderHint>
+	<AssetGroups>
+		<AssetGroup Name="efb_app">
+			<Type Version="0">Copy</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\SmugglerEfbApp\dist\</AssetDir>
+			<OutputDir>.\html_ui\efb_ui\efb_apps\SmugglerEfbApp\</OutputDir>
+		</AssetGroup>
+	</AssetGroups>
+</AssetPackage>

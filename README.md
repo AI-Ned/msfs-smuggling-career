@@ -5,9 +5,9 @@ Simulator 2024**. A desktop app runs next to the sim, reads your flight
 (read-only) and turns it into a career: take jobs, fly them in MSFS, land
 well, get paid, and grow from a single-engine bush plane to a fleet. An
 in-sim **EFB tablet app** shows the active job, a moving map and your career
-without leaving the cockpit. Online features (leaderboards, a live map,
-route share codes and multiplayer crews) are planned: they need a hosted
-server, which is not live yet. They will be optional and off by default.
+without leaving the cockpit. Optional online features (leaderboards, a live
+map, route share codes and multiplayer crews) use a hosted server and are off
+by default.
 
 The name, factions, characters and art are placeholders and may change.
 
@@ -26,13 +26,15 @@ The name, factions, characters and art are placeholders and may change.
 - **Crew and labs**: hire a crew for dispatch runs, run labs and safehouses,
   and track it all in Finances.
 - **Map**: an offline chart-style map with terrain shading, airports and
-  navaids, plus optional real VFR chart layers you download yourself.
+  navaids, an airspace overlay (openAIP), plus optional real VFR chart
+  layers you download yourself.
 - **EFB tablet app**: career, active job, route status, live performance,
   cargo and a moving map inside MSFS 2024.
 - **Sandbox options** per career for free play (sandbox careers stay offline).
-- **Online (planned; needs a hosted server, not live yet)**: leaderboards,
-  a live map, route share codes and multiplayer crews. Crews is 18+ and in
-  beta. All of it is opt-in and off by default.
+- **Online (optional)**: leaderboards, a live map, route share codes and
+  multiplayer crews, on a hosted server the app uses by default (no setup
+  beyond a display name). Crews is 18+ and in beta. All of it is opt-in and
+  off by default.
 
 ## Requirements
 
@@ -79,6 +81,7 @@ pnpm install
 pnpm --filter @smuggler/airportdb gen   # airports, runways and navaids (OurAirports)
 pnpm --filter @smuggler/terrain gen     # terrain tiles (NOAA ETOPO 2022; large download)
 pnpm --filter @smuggler/mapdata gen     # offline basemap extract and map labels (Protomaps / OpenStreetMap)
+pnpm --filter @smuggler/mapdata gen:airspace   # airspace overlay (openAIP public exports; no account or key)
 
 # Run and check
 pnpm dev                 # the desktop app in development mode
@@ -93,7 +96,13 @@ pnpm --filter @smuggler/efb build   # the EFB tablet app bundle
 ```
 
 `pnpm dev` and `pnpm --filter desktop build` run the airport step for you,
-and use the terrain and map data when present. `pnpm dist` runs all three.
+and use the terrain, map and airspace data when present. `pnpm dist` runs all
+four.
+
+To try the online features against a local server instead of the hosted one,
+run `pnpm --filter @smuggler/server dev` (a local `wrangler dev`), then set
+**Settings → Online → Server URL** to `http://127.0.0.1:8787`. **RESET TO
+DEFAULT** there puts the hosted server back.
 
 Releasing (signing, GitHub Releases and the update feed) is described in
 [docs/RELEASING.md](docs/RELEASING.md).
@@ -111,7 +120,7 @@ not published.
 | `packages/engine` | The game rules, as pure TypeScript |
 | `packages/content` | Game content and balance numbers |
 | `packages/sim` | The read-only SimConnect adapter |
-| `packages/airportdb`, `packages/terrain`, `packages/mapdata` | Data pipelines for airports, terrain and the basemap |
+| `packages/airportdb`, `packages/terrain`, `packages/mapdata` | Data pipelines for airports, terrain, the basemap and the airspace overlay |
 | `packages/shared` | Shared types, IPC contracts and the seeded RNG |
 | `tools/` | Telemetry fixtures, lint guards and release scripts |
 
@@ -120,11 +129,13 @@ not published.
 - Your career is stored only on your PC (`player.db` in the app's data
   folder). The log file stays on your PC too, with your user name, home
   folder and pilot names masked.
-- **Online features are opt-in** and off by default, and there is no hosted
-  server yet. Nothing is sent to an online server until you switch them on
-  in **Settings → Online**. Sandbox
+- **Online features are opt-in** and off by default. Nothing is sent to an
+  online server until you switch them on in **Settings → Online**. The
+  default server is `https://smuggler-online.pycrawl.workers.dev` (a
+  Cloudflare Worker); you can set another one there. Sandbox
   careers never go online. **Remove me** in Settings deletes your data from
-  the server.
+  the server. When online is on, Cloudflare sees your connection's IP
+  address, as it would for any web request; the server does not store it.
 - The SimConnect link only **reads** from the sim. The one exception is the
   optional in-sim failures feature, which you switch on yourself and which
   clears every failure it set.
@@ -140,8 +151,10 @@ not published.
 The app bundles or uses public data and open-source libraries, including
 OurAirports (public domain), NOAA ETOPO 2022 (public domain), OpenStreetMap
 data via Protomaps (ODbL), Natural Earth (public domain), Noto Sans glyphs
-(SIL OFL 1.1), MapLibre GL JS (BSD-3-Clause) and Electron (MIT). Optional
-chart layers come from the FAA and open flightmaps. Full licences and
+(SIL OFL 1.1), MapLibre GL JS (BSD-3-Clause) and Electron (MIT). The
+airspace overlay uses openAIP airspace data (CC BY-NC 4.0, non-commercial;
+not covered by the MIT licence). Optional chart layers come from the FAA and
+open flightmaps. Full licences and
 attributions are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which
 also ships with the installer.
 

@@ -47,6 +47,7 @@ const IGNORES = [
   '**/harness-out/**',
   '**/package-build/**',
   '**/package-out/**',
+  '**/community-out/**',
   '**/coverage/**',
   '**/.wrangler/**',
   '.claude/**',

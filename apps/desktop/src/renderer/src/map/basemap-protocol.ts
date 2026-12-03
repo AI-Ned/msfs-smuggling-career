@@ -1,8 +1,8 @@
-import { MAP_CHART_TEXT, TERRAIN_TEXT } from '@smuggler/content';
-import type { ChartLayerId, ChartLayerStatus, SmugglerApi, TerrainTilesStatus } from '@smuggler/shared';
+import { MAP_AIRSPACE_TEXT, MAP_CHART_TEXT, TERRAIN_TEXT } from '@smuggler/content';
+import type { AirspaceTilesStatus, ChartLayerId, ChartLayerStatus, SmugglerApi, TerrainTilesStatus } from '@smuggler/shared';
 import type { AddProtocolAction } from 'maplibre-gl';
 import { PMTiles, Protocol, type RangeResponse, type Source } from 'pmtiles';
-import { CHART_LAYER_ORDER, type ChartSourceInput, type TerrainSourceInput } from './map-style';
+import { CHART_LAYER_ORDER, type AirspaceSourceInput, type ChartSourceInput, type TerrainSourceInput } from './map-style';
 
 /**
  * Feeds MapLibre the bundled offline map data through custom protocols, with
@@ -208,4 +208,63 @@ export function chartSourcesOf(statuses: readonly ChartLayerStatus[]): ChartSour
 export function registerChartProtocol(maplibre: ProtocolHost, api: Pick<ChartDataApi, 'readChartTile'>): void {
   maplibre.removeProtocol(CHART_PROTOCOL);
   maplibre.addProtocol(CHART_PROTOCOL, chartProtocol(api));
+}
+
+// ---- the openAIP airspace overlay (M4 item 4) ----
+
+export type AirspaceDataApi = Pick<SmugglerApi, 'getAirspaceStatus' | 'readAirspaceTile'>;
+
+/** `smuggler-airspace://{z}/{x}/{y}`: one vector tile of the bundled airspace.pmtiles, read by main over IPC. */
+export const AIRSPACE_PROTOCOL = 'smuggler-airspace';
+export const AIRSPACE_TILES_URL = `${AIRSPACE_PROTOCOL}://{z}/{x}/{y}`;
+
+/** `smuggler-airspace://8/134/86` → its tile numbers; null when it isn't one. */
+export function parseAirspaceUrl(url: string): { z: number; x: number; y: number } | null {
+  const m = new RegExp(`^${AIRSPACE_PROTOCOL}://(\\d{1,2})/(\\d{1,8})/(\\d{1,8})$`).exec(url);
+  if (!m?.[1] || !m[2] || !m[3]) return null;
+  return { z: Number(m[1]), x: Number(m[2]), y: Number(m[3]) };
+}
+
+/**
+ * MapLibre handler: the tile's MVT bytes, or empty data when missing, failing
+ * or invalid (MapLibre parses an empty buffer as a tile with no features).
+ */
+export function airspaceProtocol(api: Pick<AirspaceDataApi, 'readAirspaceTile'>): AddProtocolAction {
+  return async (params) => {
+    const tile = parseAirspaceUrl(params.url);
+    let bytes: Uint8Array | null = null;
+    if (tile) {
+      try {
+        bytes = await api.readAirspaceTile(tile.z, tile.x, tile.y);
+      } catch {
+        bytes = null;
+      }
+    }
+    return { data: bytes && bytes.byteLength > 0 ? bytes.slice().buffer : new ArrayBuffer(0) };
+  };
+}
+
+const NO_AIRSPACE: AirspaceTilesStatus = { available: false, minZoom: null, maxZoom: null, dataDate: null };
+
+/** The airspace archive's status; unavailable without the bridge calls or when the call fails (no AIRSPACE layer then). */
+export async function loadAirspaceStatus(api: Partial<Pick<AirspaceDataApi, 'getAirspaceStatus'>> | undefined): Promise<AirspaceTilesStatus> {
+  if (!api?.getAirspaceStatus) return NO_AIRSPACE;
+  try {
+    return await api.getAirspaceStatus();
+  } catch (err) {
+    console.warn('map:airspaceStatus failed', err);
+    return NO_AIRSPACE;
+  }
+}
+
+/** The style's airspace input: null unless the archive is available. */
+export function airspaceSourceOf(status: AirspaceTilesStatus): AirspaceSourceInput | null {
+  if (!status.available || status.minZoom === null || status.maxZoom === null) return null;
+  return { tiles: AIRSPACE_TILES_URL, minZoom: status.minZoom, maxZoom: status.maxZoom, attribution: MAP_AIRSPACE_TEXT.attribution };
+}
+
+/** Registers the airspace protocol on MapLibre (idempotent: re-registering replaces the handler). */
+export function registerAirspaceProtocol(maplibre: ProtocolHost, api: Pick<AirspaceDataApi, 'readAirspaceTile'>): void {
+  maplibre.removeProtocol(AIRSPACE_PROTOCOL);
+  maplibre.addProtocol(AIRSPACE_PROTOCOL, airspaceProtocol(api));
 }

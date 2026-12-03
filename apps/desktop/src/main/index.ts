@@ -55,8 +55,8 @@ import { EfbHost } from './efb/efb-host';
 import { registerEfbPortIpc } from './efb/efb-port-ipc';
 import { createEfbServer } from './efb/efb-server';
 import { registerLoanIpc } from './loan/loan-ipc';
-import { ChartTiles, chartsDir, MapData, mapDataDir, TerrainTiles } from './map/map-data';
-import { registerMapChartsIpc, registerMapIpc, registerMapLayersIpc } from './map/map-ipc';
+import { airspaceFile, AirspaceTiles, ChartTiles, chartsDir, MapData, mapDataDir, TerrainTiles } from './map/map-data';
+import { registerMapAirspaceIpc, registerMapChartsIpc, registerMapIpc, registerMapLayersIpc } from './map/map-ipc';
 import { MapLayersService } from './map/map-layers';
 import { dbPagerStore, memoryPagerStore } from './db/pager-store';
 import { dbJourneySource, dbJourneyStore, emptyJourneySource, memoryJourneyStore } from './db/journey-store';
@@ -128,6 +128,8 @@ let terrain: TerrainSource | null = null;
 let mapTerrainTiles: TerrainTiles | null = null;
 /** The Map tab's optional chart layers (M4 Map phase 2): user-built local archives. */
 let mapChartTiles: ChartTiles | null = null;
+/** The Map tab's openAIP airspace overlay (M4 item 4): the bundled airspace.pmtiles. */
+let mapAirspaceTiles: AirspaceTiles | null = null;
 let stopSim: (() => void) | null = null;
 /** The EFB server on the chosen port (Settings → EFB); restarted on a port change. */
 let efbServer: EfbHost | null = null;
@@ -371,8 +373,12 @@ function startApp(): void {
   const terrainFile = terrainPath({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() });
   mapTerrainTiles = new TerrainTiles(terrainFile);
   // Map tab (M4): the bundled offline basemap and glyphs, read-only over IPC.
-  mapData = new MapData(mapDataDir({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() }));
+  const mapDir = mapDataDir({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() });
+  mapData = new MapData(mapDir);
   registerMapIpc(ipc, mapData, mapTerrainTiles);
+  // The openAIP airspace overlay (M4 item 4): bundled next to the basemap, read-only over IPC.
+  mapAirspaceTiles = new AirspaceTiles(airspaceFile(mapDir));
+  registerMapAirspaceIpc(ipc, mapAirspaceTiles);
   // Optional chart layers (M4 Map phase 2): local files the user built with the charts scripts; never bundled.
   mapChartTiles = new ChartTiles(chartsDir({ isPackaged: app.isPackaged, userDataPath: app.getPath('userData'), appPath: app.getAppPath() }));
   registerMapChartsIpc(ipc, mapChartTiles);
@@ -1253,4 +1259,5 @@ app.on('will-quit', (event) => {
   terrain?.dem?.close();
   mapTerrainTiles?.close();
   mapChartTiles?.close();
+  mapAirspaceTiles?.close();
 });

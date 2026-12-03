@@ -1,5 +1,6 @@
-import { balance, MAP_CHART_TEXT, MAP_TERRAIN_TEXT, MAP_TEXT, RADAR_TEXT } from '@smuggler/content';
+import { balance, MAP_AIRSPACE_STYLE, MAP_AIRSPACE_TEXT, MAP_CHART_TEXT, MAP_TERRAIN_TEXT, MAP_TEXT, RADAR_TEXT } from '@smuggler/content';
 import type {
+  AirspaceTilesStatus,
   ChartLayerId,
   ChartLayerStatus,
   MapAirportPanel,
@@ -13,7 +14,7 @@ import type { GeoJSONSource, Map as MlMap, Marker } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { aircraftMarkerState } from './aircraft-marker';
 import { AirportPanel } from './AirportPanel';
-import type { ChartDataApi, MapDataApi, TerrainDataApi } from './basemap-protocol';
+import type { AirspaceDataApi, ChartDataApi, MapDataApi, TerrainDataApi } from './basemap-protocol';
 import { fmtDistanceNm, fmtFeet } from '../format';
 import { FpsMeter } from './FpsMeter';
 import { LiveLayerControls } from './LiveLayerControls';
@@ -25,6 +26,7 @@ import {
   AIRPORT_DOTS_LAYER_ID,
   AIRPORT_MIN_ZOOM,
   airportDotStyle,
+  AIRSPACE_LAYER_IDS,
   chartLayerId,
   JOB_DROP_ZONE_SOURCE_ID,
   JOB_POINTS_SOURCE_ID,
@@ -53,7 +55,7 @@ import { usePlayerLayers, type PlayerLayersApi } from './use-player-layers';
 
 type LoadState =
   | { kind: 'loading' }
-  | { kind: 'ready'; airportCount: number; navaidCount: number; basemap: boolean; terrain: boolean; charts: ChartLayerStatus[] }
+  | { kind: 'ready'; airportCount: number; navaidCount: number; basemap: boolean; terrain: boolean; charts: ChartLayerStatus[]; airspace: AirspaceTilesStatus | null }
   | { kind: 'error'; message: string };
 
 type MapLib = typeof import('maplibre-gl');
@@ -84,6 +86,8 @@ export type MapViewApi = MapDataApi &
   Partial<Pick<SmugglerApi, 'reportMp'>> &
   // M4 Map phase 2: the optional chart layers (no chart toggles without them).
   Partial<ChartDataApi> &
+  // M4 item 4: the bundled openAIP airspace overlay (no AIRSPACE toggle without it).
+  Partial<AirspaceDataApi> &
   // §12 player layers: crew, runs, labs, fleet and map:places (each optional: that layer stays empty without it).
   PlayerLayersApi;
 
@@ -135,6 +139,9 @@ export function MapView({ sample, api, mission = null, initialLayers = null }: M
   const [terrainOn, setTerrainOn] = useState(true);
   // Chart layers are optional and off by default.
   const [chartsOn, setChartsOn] = useState<Partial<Record<ChartLayerId, boolean>>>({});
+  // The openAIP airspace overlay (M4 item 4): optional and off by default.
+  const [airspaceOn, setAirspaceOn] = useState(false);
+  const [airspaceLowZoom, setAirspaceLowZoom] = useState(INITIAL_ZOOM < MAP_AIRSPACE_STYLE.minZoom);
   const [lowZoom, setLowZoom] = useState(INITIAL_ZOOM < AIRPORT_MIN_ZOOM);
   const layers = useMapLayers(api, initialLayers);
   const territory = useTerritoryState(api);
@@ -167,7 +174,7 @@ export function MapView({ sample, api, mission = null, initialLayers = null }: M
     let map: MlMap | null = null;
     import('./load-map')
       .then(({ loadMap }) => loadMap(api))
-      .then(({ maplibregl, style, airportCount, navaidCount, basemap, terrain, charts }) => {
+      .then(({ maplibregl, style, airportCount, navaidCount, basemap, terrain, charts, airspace }) => {
         if (cancelled) return;
         try {
           map = new maplibregl.Map({
@@ -197,7 +204,10 @@ export function MapView({ sample, api, mission = null, initialLayers = null }: M
         map.on('dragstart', () => setFollow(false));
         map.once('load', () => setStyleReady(true));
         // "Zoom in to see airports" below the zoom where single airports are drawn.
-        map.on('zoom', () => setLowZoom(created.getZoom() < AIRPORT_MIN_ZOOM));
+        map.on('zoom', () => {
+          setLowZoom(created.getZoom() < AIRPORT_MIN_ZOOM);
+          setAirspaceLowZoom(created.getZoom() < MAP_AIRSPACE_STYLE.minZoom);
+        });
         // A click on (or next to) an airport dot or chart symbol opens its panel.
         map.on('click', (e) => {
           const ids = AIRPORT_CLICK_LAYER_IDS.filter((id) => created.getLayer(id));
@@ -216,7 +226,7 @@ export function MapView({ sample, api, mission = null, initialLayers = null }: M
         map.on('mouseleave', AIRPORT_DOTS_LAYER_ID, () => (created.getCanvas().style.cursor = ''));
         mapRef.current = map;
         libRef.current = maplibregl;
-        setLoad({ kind: 'ready', airportCount, navaidCount, basemap: basemap.available, terrain, charts });
+        setLoad({ kind: 'ready', airportCount, navaidCount, basemap: basemap.available, terrain, charts, airspace });
       })
       .catch((err: unknown) => {
         console.error('map load failed', err);
@@ -254,6 +264,13 @@ export function MapView({ sample, api, mission = null, initialLayers = null }: M
     if (load.kind !== 'ready' || !map) return;
     for (const c of load.charts) setLayersVisible(map, [chartLayerId(c.id)], chartsOn[c.id] === true);
   }, [load, chartsOn]);
+
+  // AIRSPACE toggle (M4 item 4): hide/show the overlay's fill, outlines and labels together.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (load.kind !== 'ready' || !map || !load.airspace) return;
+    setLayersVisible(map, AIRSPACE_LAYER_IDS, airspaceOn);
+  }, [load, airspaceOn]);
 
   // The live layer: added once online is on (on top), shown per the LIVE toggle, markers from the latest reply (none when stopped).
   useEffect(() => {
@@ -466,6 +483,7 @@ export function MapView({ sample, api, mission = null, initialLayers = null }: M
           </button>
         )}
         {load.kind === 'ready' && <ChartToggles charts={load.charts} on={chartsOn} onToggle={(id) => setChartsOn((prev) => ({ ...prev, [id]: prev[id] !== true }))} />}
+        {load.kind === 'ready' && load.airspace && <AirspaceToggle status={load.airspace} on={airspaceOn} onToggle={() => setAirspaceOn((on) => !on)} />}
         <PlayerLayerToggles on={playerOn} onToggle={(g) => setPlayerOn((prev) => ({ ...prev, [g]: !prev[g] }))} />
         {playerOn.territory && (
           // Beside TERRITORY (the last player toggle); hidden with the layer.
@@ -493,7 +511,13 @@ export function MapView({ sample, api, mission = null, initialLayers = null }: M
       {load.kind === 'error' && <p className="map-message error">{load.message}</p>}
       {load.kind === 'ready' && lowZoom && <p className="map-hint">{MAP_TEXT.zoomHint}</p>}
       {load.kind === 'ready' && !load.basemap && <p className="map-note">{MAP_TEXT.basemapMissing}</p>}
-      {load.kind === 'ready' && <ChartNote charts={load.charts.filter((c) => chartsOn[c.id] === true)} />}
+      {load.kind === 'ready' && (
+        <ChartNote
+          charts={load.charts.filter((c) => chartsOn[c.id] === true)}
+          airspace={airspaceOn ? load.airspace : null}
+          airspaceLowZoom={airspaceLowZoom}
+        />
+      )}
       {selectedIdent !== null && (
         <AirportPanel
           panel={panel}
@@ -564,13 +588,45 @@ export function ChartToggles({
   );
 }
 
-/** While a real chart is on: which chart and cycle, NOT FOR NAVIGATION, and (open flightmaps) where to report errors. */
-export function ChartNote({ charts }: { charts: readonly ChartLayerStatus[] }) {
-  if (charts.length === 0) return null;
+/**
+ * While a real chart or the airspace overlay is on: which chart and cycle (or
+ * the airspace data's date, with a zoom-in hint below the zoom it is drawn
+ * from), NOT FOR NAVIGATION, and (open flightmaps) where to report errors.
+ */
+export function ChartNote({
+  charts,
+  airspace = null,
+  airspaceLowZoom = false,
+}: {
+  charts: readonly ChartLayerStatus[];
+  /** The airspace overlay's status while it is switched on; null when off or missing. */
+  airspace?: AirspaceTilesStatus | null;
+  airspaceLowZoom?: boolean;
+}) {
+  const notes = charts.map((c) => chartText(c).note);
+  if (airspace?.available) notes.push(MAP_AIRSPACE_TEXT.note(airspace.dataDate ?? '') + (airspaceLowZoom ? ` (${MAP_AIRSPACE_TEXT.zoomHint})` : ''));
+  if (notes.length === 0) return null;
   return (
     <p className="map-chart-note" role="note">
-      <strong>{MAP_CHART_TEXT.notForNavigation}</strong> · {charts.map((c) => chartText(c).note).join(' · ')}
+      <strong>{MAP_CHART_TEXT.notForNavigation}</strong> · {notes.join(' · ')}
       {charts.some((c) => c.id === 'ofm') && <span className="map-chart-report"> {MAP_CHART_TEXT.ofm.reportErrors}</span>}
     </p>
+  );
+}
+
+/** The AIRSPACE toggle (only when the bundled overlay is available), off unless switched on. */
+export function AirspaceToggle({ status, on, onToggle }: { status: AirspaceTilesStatus; on: boolean; onToggle: () => void }) {
+  if (!status.available) return null;
+  const date = status.dataDate ?? '';
+  return (
+    <button
+      type="button"
+      className={on ? 'map-toggle active' : 'map-toggle'}
+      aria-pressed={on}
+      title={on ? MAP_AIRSPACE_TEXT.onTitle(date) : MAP_AIRSPACE_TEXT.offTitle(date)}
+      onClick={onToggle}
+    >
+      {MAP_AIRSPACE_TEXT.toggle}
+    </button>
   );
 }

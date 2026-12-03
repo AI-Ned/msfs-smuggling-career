@@ -89,7 +89,7 @@ without notice; check that typing digits still works and doesn't trigger sim key
 
 ```
 pnpm --filter @smuggler/efb build      # typecheck + bundle into apps/efb/dist
-pnpm --filter @smuggler/efb test       # transport, formatting, cards, map and package-definition tests
+pnpm --filter @smuggler/efb test       # transport, formatting, cards, map, frame layout and package tests
 ```
 
 ## Browser harness (dev only; no MSFS)
@@ -115,6 +115,37 @@ Open it from disk (file://): the server refuses pages from http(s) origins.
 
 ## Package
 
+### Without fspackagetool (recommended; MSFS can stay closed)
+
+```
+pnpm --filter @smuggler/efb pack:community
+```
+
+- This builds, then writes the Community package to
+  `apps/efb/community-out/Packages/placeholder-smuggler-efb/` (gitignored), plus
+  an empty `community-out/PackagesMetadata/placeholder-smuggler-efb/`, the same
+  tree fspackagetool writes. It never starts MSFS and never needs the SDK.
+- The package's only asset group is a plain **Copy**, so fspackagetool compiles
+  nothing for it. `scripts/community-package.mjs` does what fspackagetool does
+  for it: copies `dist/` to `html_ui/efb_ui/efb_apps/SmugglerEfbApp/`, gives the
+  copies one build time, and writes `layout.json` (each file's lower-cased path,
+  size and date as a Windows FILETIME) and `manifest.json` (from the package
+  definition, plus the sim version fields and the total size).
+- It was checked against the user's fspackagetool build of 2026-12-03: from the
+  same files and build time it writes a byte-identical package
+  (`test/community-package.test.ts`; that build's `layout.json`,
+  `manifest.json` and tree are kept in `test/fixtures/reference-package/`).
+- **No file needs fspackagetool today.** If the package definition ever gets an
+  asset group that is not `Copy` (models, textures, anything fspackagetool
+  compiles to `.spb` or similar) or reads another folder, the script refuses and
+  names the group; use the fspackagetool route below then.
+- The three manifest values that come from the sim version
+  (`minimum_game_version` 1.9.24, `minimum_compatibility_version` 9.21.0.251,
+  `builder`) are copied from that reference build. They are minimums, so newer
+  sims load the package.
+
+### With fspackagetool (only if the script refuses)
+
 ```
 pnpm --filter @smuggler/efb package
 ```
@@ -131,8 +162,11 @@ on its own. It starts `FlightSimulator2024.exe` in a `BuildAssetPackages` mode
 ## Install into the sim (manual; the scripts never do this)
 
 1. Close MSFS 2024.
-2. Copy the folder `apps/efb/package-out/Packages/placeholder-smuggler-efb` into
-   your MSFS 2024 Community folder. To find that folder:
+2. Copy the folder `apps/efb/community-out/Packages/placeholder-smuggler-efb`
+   (or, if you used fspackagetool, `apps/efb/package-out/Packages/placeholder-smuggler-efb`)
+   into your MSFS 2024 Community folder, so that the Community folder holds
+   `placeholder-smuggler-efb\layout.json`. If an older copy is already there,
+   delete it first (don't merge folders). To find the Community folder:
    - **Steam**: usually `%APPDATA%\Microsoft Flight Simulator 2024\Packages\Community`.
    - **MS Store**: usually `%LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\Packages\Community`.
    - **Custom install path**: check `InstalledPackagesPath` in `UserCfg.opt`.
@@ -162,4 +196,5 @@ on its own. It starts `FlightSimulator2024.exe` in a `BuildAssetPackages` mode
 | `harness/`, `build-harness.mjs` | Browser harness for the cards and the map (dev only) |
 | `build.mjs` | esbuild + Sass + PostCSS bundle, adapted from the template's build.js |
 | `msfs/` | fspackagetool project and package definition |
+| `scripts/community-package.mjs` | Builds the Community package without fspackagetool (`pack:community`) |
 | `scripts/package.mjs` | Stages and runs fspackagetool |

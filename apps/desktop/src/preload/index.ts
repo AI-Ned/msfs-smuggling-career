@@ -6,6 +6,7 @@ import {
   type AircraftState,
   type AppInfo,
   type AppSettings,
+  type AirspaceTilesStatus,
   type BasemapStatus,
   type TerrainTilesStatus,
   type ChartLayerStatus,
@@ -411,6 +412,15 @@ const api: SmugglerApi = {
   chooseImage: (target) => ipcRenderer.invoke(IPC_CHANNELS.imagesChoose, imageTargetOf(target)) as Promise<ImageResult>,
   removeImage: (target) => ipcRenderer.invoke(IPC_CHANNELS.imagesRemove, imageTargetOf(target)) as Promise<ImageResult>,
   onImagesUpdated: (listener) => subscribe<ImagesState>(IPC_CHANNELS.imagesUpdated, listener),
+  // Map tab openAIP airspace overlay (M4 item 4): only numbers cross the bridge; main validates them.
+  getAirspaceStatus: () => ipcRenderer.invoke(IPC_CHANNELS.mapAirspaceStatus) as Promise<AirspaceTilesStatus>,
+  readAirspaceTile: (z, x, y) =>
+    ipcRenderer.invoke(
+      IPC_CHANNELS.mapReadAirspaceTile,
+      typeof z === 'number' ? z : null,
+      typeof x === 'number' ? x : null,
+      typeof y === 'number' ? y : null,
+    ) as Promise<Uint8Array | null>,
 };
 
 /** An image target as plain values (anything else is left out; main validates it again). */

@@ -43,7 +43,7 @@ function setup(opts: { store?: OnlineSettingsStore; players?: unknown[]; status?
     return { status: opts.status ?? 200, json: async () => body };
   };
   const svc = new OnlineService({
-    store: opts.store ?? memoryOnlineSettingsStore({ enabled: true, displayName: 'Night Owl' }),
+    store: opts.store ?? memoryOnlineSettingsStore({ serverUrl: LOCAL, enabled: true, displayName: 'Night Owl' }),
     fetch,
     now: () => now,
     sleep: async (ms) => {
@@ -66,14 +66,14 @@ const BOX = { west: -100, south: 30, east: -80, north: 50 };
 
 describe('online:livePlayers in main', () => {
   it('online off: "off" and no request', async () => {
-    const { svc, sent } = setup({ store: memoryOnlineSettingsStore({ displayName: 'Night Owl', playerKeys: { [LOCAL]: { careerId: 'career-1', key: MY_KEY } } }) });
+    const { svc, sent } = setup({ store: memoryOnlineSettingsStore({ serverUrl: LOCAL, displayName: 'Night Owl', playerKeys: { [LOCAL]: { careerId: 'career-1', key: MY_KEY } } }) });
     expect(await svc.livePlayers(BOX)).toEqual({ status: 'off' });
     expect(sent).toHaveLength(0);
   });
 
   it('online on: exactly one GET per refresh, with the bbox and no player key (even when one is stored)', async () => {
     const { svc, sent, tick } = setup({
-      store: memoryOnlineSettingsStore({ enabled: true, displayName: 'Night Owl', playerKeys: { [LOCAL]: { careerId: 'career-1', key: MY_KEY } } }),
+      store: memoryOnlineSettingsStore({ serverUrl: LOCAL, enabled: true, displayName: 'Night Owl', playerKeys: { [LOCAL]: { careerId: 'career-1', key: MY_KEY } } }),
       players: [player('1111222233334444')],
     });
     const r = await svc.livePlayers(BOX);
@@ -93,6 +93,7 @@ describe('online:livePlayers in main', () => {
       store: memoryOnlineSettingsStore({
         enabled: true,
         displayName: 'Night Owl',
+        serverUrl: LOCAL,
         playerKeys: { [LOCAL]: { careerId: 'career-1', key: MY_KEY } },
         retiredKeys: { [LOCAL]: [RETIRED_KEY] },
       }),
@@ -234,7 +235,7 @@ describe('live view: untrusted replies and the minimum gap', () => {
     const sent: string[] = [];
     let now = 0;
     const svc = new OnlineService({
-      store: memoryOnlineSettingsStore({ enabled: true, displayName: 'Night Owl' }),
+      store: memoryOnlineSettingsStore({ serverUrl: LOCAL, enabled: true, displayName: 'Night Owl' }),
       fetch: async (url) => {
         sent.push(url);
         return fail ? { status: 503, json: async () => ({ ok: false, error: 'serverError', message: 'down' }) } : { status: 200, json: async () => ({ ok: true, players: [], expirySec: 90 }) };

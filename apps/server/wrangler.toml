@@ -1,19 +1,27 @@
-# Optional online services (BUILD_PLAN §6 M9, phase 1). Built and tested
-# locally only (`pnpm --filter @smuggler/server dev` = wrangler dev --local,
-# `pnpm --filter @smuggler/server test` = Vitest in the local Workers runtime).
+# Optional online services (BUILD_PLAN §6 M9, phase 1). Develop and test
+# locally (`pnpm --filter @smuggler/server dev` = wrangler dev --local on
+# http://127.0.0.1:8787, `pnpm --filter @smuggler/server test` = Vitest in the
+# local Workers runtime). To point the desktop app at the local server, set
+# Settings -> Online -> Server URL to http://127.0.0.1:8787 (LOCAL_DEV_SERVER_URL).
 #
-# NOTHING IS DEPLOYED. The IDs below are placeholders. Deploying needs the
-# user's Cloudflare account; never run `wrangler deploy` or `wrangler login`
-# from the build loop (BUILD_PLAN §0 "M9 note").
+# DEPLOYED 2026-12-03 by the main session with the user's Cloudflare account
+# (user-approved):
+#   - Worker `smuggler-online` at https://smuggler-online.pycrawl.workers.dev
+#     (GET /v1/health -> {"ok":true,"service":"smuggler-online","apiVersion":1}).
+#     This is the desktop app's default server (DEFAULT_ONLINE_SERVER_URL in
+#     packages/shared/src/online.ts).
+#   - D1 `smuggler-online` (database_id below), migrations 0001-0004 applied remotely.
+#   - The daily report-retention cron "17 3 * * *" (UTC; [triggers] below).
+# The build loop never runs `wrangler deploy`, `wrangler login` or anything
+# with --remote; redeploys are a main-session or user step.
 #
-# Deploying later (the user, by hand, with their own account):
+# Redeploying (with the account that owns the Worker):
 #   1. npx wrangler login
-#   2. npx wrangler d1 create smuggler-online   -> paste the printed database_id below
-#   3. npx wrangler d1 migrations apply smuggler-online --remote
-#   4. npx wrangler deploy                      -> prints the https://...workers.dev URL
-#   5. Optional: a Cloudflare WAF rate-limiting rule per IP in front of the Worker.
-#   6. Put the URL in the desktop app's Settings -> Online (or make it the default
-#      DEFAULT_ONLINE_SERVER_URL in packages/shared/src/online.ts).
+#   2. npx wrangler d1 migrations apply smuggler-online --remote   (only when ./migrations has new files)
+#   3. npx wrangler deploy
+#   4. Optional: a Cloudflare WAF rate-limiting rule per IP in front of the Worker.
+# A deploy under another URL also needs DEFAULT_ONLINE_SERVER_URL changed (and a
+# release), or players set it in Settings -> Online.
 #
 # Reading player reports (M9 3c). Reports are only stored: nothing acts on them
 # automatically and there is no admin UI. The operator reads them by hand:

@@ -190,3 +190,19 @@ export interface MapPlace {
 
 /** Most codes one map:places call may ask for. */
 export const MAP_MAX_PLACE_CODES = 512;
+
+/*
+ * The openAIP airspace overlay on the Map tab (M4 item 4): the bundled
+ * `airspace.pmtiles` (Mapbox Vector Tiles built by packages/mapdata
+ * gen:airspace from openAIP's public exports, CC BY-NC 4.0), served by the
+ * main process tile by tile. Off by default; no toggle when the file is missing.
+ */
+export interface AirspaceTilesStatus {
+  /** airspace.pmtiles is present, readable and ours; otherwise the map has no airspace layer. */
+  available: boolean;
+  /** Lowest and highest zoom with tiles (MapLibre overzooms above maxZoom); null when unavailable. */
+  minZoom: number | null;
+  maxZoom: number | null;
+  /** The openAIP data's date (YYYY-MM-DD); null when unavailable. */
+  dataDate: string | null;
+}

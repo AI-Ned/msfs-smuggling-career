@@ -42,7 +42,8 @@ function setup(
     const r = typeof opts.reply === 'function' ? opts.reply(url, init.method) : (opts.reply ?? { status: 200, body: { ok: true } });
     return { status: r.status, json: async () => r.body };
   };
-  const store = opts.store ?? memoryOnlineSettingsStore();
+  // A local `wrangler dev` as the test server (LOCAL), unless a test brings its own store.
+  const store = opts.store ?? memoryOnlineSettingsStore({ serverUrl: LOCAL });
   const svc = new OnlineService({
     store,
     fetch,
@@ -68,6 +69,8 @@ function setup(
 }
 
 const LOCAL = 'http://127.0.0.1:8787';
+/** The hosted Worker, the default server since 2026-12-03. */
+const HOSTED = 'https://smuggler-online.pycrawl.workers.dev';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -100,10 +103,11 @@ function sample(over: Partial<TelemetrySample> = {}): TelemetrySample {
 }
 
 describe('online settings: OFF by default, nothing leaves the machine', () => {
-  it('defaults: off, live map on once opted in, the local wrangler dev URL, no key', () => {
-    expect(DEFAULT_ONLINE_SETTINGS).toEqual({ enabled: false, shareLocation: true, displayName: '', serverUrl: DEFAULT_ONLINE_SERVER_URL, playerKeys: {}, retiredKeys: {}, sharedRoutes: {}, mpKeys: {} });
-    const { svc } = setup();
-    expect(svc.getSettings()).toEqual({ enabled: false, shareLocation: true, displayName: '', serverUrl: 'http://127.0.0.1:8787', lastError: null, serverMayHoldData: false, sandboxOffline: false });
+  it('defaults: off, live map on once opted in, the hosted server (deployed 2026-12-03), no key', () => {
+    expect(DEFAULT_ONLINE_SERVER_URL).toBe(HOSTED);
+    expect(DEFAULT_ONLINE_SETTINGS).toEqual({ enabled: false, shareLocation: true, displayName: '', serverUrl: HOSTED, playerKeys: {}, retiredKeys: {}, sharedRoutes: {}, mpKeys: {} });
+    const { svc } = setup({ store: memoryOnlineSettingsStore() });
+    expect(svc.getSettings()).toEqual({ enabled: false, shareLocation: true, displayName: '', serverUrl: HOSTED, lastError: null, serverMayHoldData: false, sandboxOffline: false });
     expect(svc.isActive()).toBe(false);
     expect(svc.client()).toBeNull();
     expect(svc.mpClient()).toBeNull();
@@ -270,7 +274,7 @@ describe('online settings: on', () => {
   });
 
   it('switching off without a key ever made sends nothing', async () => {
-    const { svc, sent, store } = setup({ store: memoryOnlineSettingsStore({ enabled: true, displayName: 'Night Owl' }) });
+    const { svc, sent, store } = setup({ store: memoryOnlineSettingsStore({ serverUrl: LOCAL, enabled: true, displayName: 'Night Owl' }) });
     svc.setSettings({ enabled: false });
     await flush();
     expect(sent).toHaveLength(0);
@@ -372,6 +376,95 @@ describe('online settings in player.db (settings table, no migration)', () => {
     }
   });
 
+  /** A player.db with these raw settings rows, as an older build left it. */
+  async function withRows(rows: Record<string, unknown>, body: (db: NonNullable<ReturnType<typeof openPlayerDb>['db']>) => void | Promise<void>): Promise<void> {
+    const dir = mkdtempSync(join(tmpdir(), 'smuggler-online-'));
+    try {
+      const db = openPlayerDb(join(dir, 'player.db'), { now: () => 1, busyTimeoutMs: 0 }).db!;
+      const put = db.prepare('INSERT INTO settings (key, value, updated_at) VALUES (?, ?, 0)');
+      for (const [key, value] of Object.entries(rows)) put.run(key, JSON.stringify(value));
+      try {
+        await body(db);
+      } finally {
+        db.close();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('an install from before the deploy, saved on the old local default: moves to the hosted server, online off, local keys kept and unused', async () => {
+    const localKey = 'a'.repeat(64);
+    const mpKey = 'd'.repeat(64);
+    const retired = 'c'.repeat(64);
+    await withRows(
+      {
+        onlineEnabled: true,
+        onlineShareLocation: true,
+        onlineDisplayName: 'Night Owl',
+        onlineServerUrl: LOCAL,
+        onlinePlayerKeys: { [LOCAL]: { careerId: 'career-1', key: localKey } },
+        onlineRetiredKeys: { [LOCAL]: [retired] },
+        onlineMpKeys: { [LOCAL]: mpKey },
+      },
+      async (db) => {
+        const store = dbOnlineSettingsStore(db);
+        const loaded = store.load();
+        expect(loaded).toMatchObject({ enabled: false, displayName: 'Night Owl', serverUrl: HOSTED });
+        // The local server's keys stay filed under it (Remove me still reaches it if the player sets it again).
+        expect(loaded.playerKeys).toEqual({ [LOCAL]: { careerId: 'career-1', key: localKey } });
+        expect(loaded.retiredKeys).toEqual({ [LOCAL]: [retired] });
+        expect(loaded.mpKeys).toEqual({ [LOCAL]: mpKey });
+        const { svc, sent } = setup({ store });
+        expect(svc.getSettings()).toMatchObject({ enabled: false, serverUrl: HOSTED, serverMayHoldData: false });
+        // Nothing goes anywhere on load; turning online on again talks to the hosted server only, with a new key.
+        svc.noteCareerChanged();
+        expect(sent).toHaveLength(0);
+        expect(svc.setSettings({ enabled: true }).ok).toBe(true);
+        await flush();
+        expect(sent.map((s) => `${s.method} ${s.url}`)).toEqual([`POST ${HOSTED}/v1/leaderboards`]);
+        const newKey = sent[0]!.headers[PLAYER_KEY_HEADER];
+        expect([localKey, retired, mpKey]).not.toContain(newKey);
+        expect(store.load().playerKeys).toEqual({ [LOCAL]: { careerId: 'career-1', key: localKey }, [HOSTED]: { careerId: 'career-1', key: newKey } });
+        // Saved by this build: the hosted URL stays, and online stays on.
+        expect(store.load()).toMatchObject({ enabled: true, serverUrl: HOSTED });
+      },
+    );
+  });
+
+  it('a phase 1 key saved without a URL belongs to the old local default, not the hosted one', async () => {
+    await withRows({ onlinePlayerKey: { careerId: 'c1', key: 'b'.repeat(64) } }, (db) => {
+      expect(dbOnlineSettingsStore(db).load()).toMatchObject({ serverUrl: HOSTED, playerKeys: { [LOCAL]: { careerId: 'c1', key: 'b'.repeat(64) } } });
+    });
+  });
+
+  it('a custom URL is kept, from before the deploy or after it', async () => {
+    await withRows({ onlineEnabled: true, onlineServerUrl: 'https://mine.example.test' }, (db) => {
+      expect(dbOnlineSettingsStore(db).load()).toMatchObject({ enabled: true, serverUrl: 'https://mine.example.test' });
+    });
+    await withRows({ onlineEnabled: true, onlineServerUrl: 'http://localhost:8787' }, (db) => {
+      expect(dbOnlineSettingsStore(db).load()).toMatchObject({ enabled: true, serverUrl: 'http://localhost:8787' });
+    });
+    await withRows({ onlineEnabled: true, onlineServerUrl: 'https://mine.example.test', onlineServerUrlChosen: true }, (db) => {
+      expect(dbOnlineSettingsStore(db).load()).toMatchObject({ enabled: true, serverUrl: 'https://mine.example.test' });
+    });
+  });
+
+  it('the local dev URL chosen in this build is kept across restarts (and the hosted default too)', async () => {
+    await withRows({}, async (db) => {
+      const store = dbOnlineSettingsStore(db);
+      expect(store.load().serverUrl).toBe(HOSTED);
+      const { svc } = setup({ store });
+      expect(svc.setSettings({ displayName: 'Night Owl', serverUrl: LOCAL, enabled: true }).ok).toBe(true);
+      expect(db.prepare("SELECT value FROM settings WHERE key = 'onlineServerUrlChosen'").get()).toEqual({ value: 'true' });
+      expect(dbOnlineSettingsStore(db).load()).toMatchObject({ enabled: true, serverUrl: LOCAL });
+      expect(svc.setSettings({ serverUrl: HOSTED }).ok).toBe(true);
+      expect(dbOnlineSettingsStore(db).load()).toMatchObject({ enabled: true, serverUrl: HOSTED });
+      // Let the requests in flight (fake fetch) settle before the db closes.
+      await flush();
+    });
+  });
+
   it("phase 1's single onlinePlayerKey is read as the stored server's key, then written as null", () => {
     const dir = mkdtempSync(join(tmpdir(), 'smuggler-online-'));
     try {
@@ -430,7 +523,7 @@ describe('online IPC', () => {
 
   it('registers the nine online channels; no reply ever carries the player key', async () => {
     const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>();
-    const { svc, sent } = setup({ store: memoryOnlineSettingsStore({ playerKeys: { 'https://other.example.test': { careerId: 'career-1', key: 'e'.repeat(64) } } }) });
+    const { svc, sent } = setup({ store: memoryOnlineSettingsStore({ serverUrl: LOCAL, playerKeys: { 'https://other.example.test': { careerId: 'career-1', key: 'e'.repeat(64) } } }) });
     registerOnlineIpc({ handle: (channel, listener) => handlers.set(channel, listener) }, svc);
     expect([...handlers.keys()].sort()).toEqual(
       [
@@ -467,7 +560,7 @@ describe('online IPC', () => {
 
 describe('online off: no request leaves from any entry point', () => {
   it('settings, samples, jobs, a new career and Ranks send nothing while off', async () => {
-    const { svc, sent, tick, setCareer } = setup({ store: memoryOnlineSettingsStore({ playerKeys: { [LOCAL]: { careerId: 'career-1', key: 'e'.repeat(64) } } }) });
+    const { svc, sent, tick, setCareer } = setup({ store: memoryOnlineSettingsStore({ serverUrl: LOCAL, playerKeys: { [LOCAL]: { careerId: 'career-1', key: 'e'.repeat(64) } } }) });
     svc.setSettings({ displayName: 'Night Owl' });
     svc.setSettings({ shareLocation: false });
     svc.setSettings({ shareLocation: true });
@@ -488,7 +581,7 @@ describe('online off: no request leaves from any entry point', () => {
   });
 
   it('"remove me" while off with no key for this server sends nothing', async () => {
-    const { svc, sent } = setup({ store: memoryOnlineSettingsStore({ displayName: 'Night Owl', playerKeys: { 'https://two.example.test': { careerId: 'career-1', key: 'e'.repeat(64) } } }) });
+    const { svc, sent } = setup({ store: memoryOnlineSettingsStore({ serverUrl: LOCAL, displayName: 'Night Owl', playerKeys: { 'https://two.example.test': { careerId: 'career-1', key: 'e'.repeat(64) } } }) });
     expect(svc.getSettings().serverMayHoldData).toBe(false);
     expect(await svc.removeMe()).toMatchObject({ ok: false, reason: 'off' });
     await flush();
@@ -619,7 +712,7 @@ describe('retired keys: a new career while online', () => {
   });
 
   it('a retired key alone (no current key) still makes "Remove me" available while off, and is deleted', async () => {
-    const { svc, sent, store } = setup({ store: memoryOnlineSettingsStore({ displayName: 'Night Owl', retiredKeys: { [LOCAL]: ['d'.repeat(64)] } }) });
+    const { svc, sent, store } = setup({ store: memoryOnlineSettingsStore({ serverUrl: LOCAL, displayName: 'Night Owl', retiredKeys: { [LOCAL]: ['d'.repeat(64)] } }) });
     expect(svc.getSettings().serverMayHoldData).toBe(true);
     expect(await svc.removeMe()).toMatchObject({ ok: true, removed: true });
     expect(sent.map((s) => `${s.method} ${s.headers[PLAYER_KEY_HEADER]}`)).toEqual([`DELETE ${'d'.repeat(64)}`]);
@@ -649,7 +742,7 @@ describe('"Remove me from online services"', () => {
   });
 
   it('while off, with a key stored for this server (e.g. after a failed opt-out): deletion only, one DELETE /v1/me', async () => {
-    const { svc, sent, store } = setup({ store: memoryOnlineSettingsStore({ displayName: 'Night Owl', playerKeys: { [LOCAL]: { careerId: 'career-1', key: 'e'.repeat(64) } } }) });
+    const { svc, sent, store } = setup({ store: memoryOnlineSettingsStore({ serverUrl: LOCAL, displayName: 'Night Owl', playerKeys: { [LOCAL]: { careerId: 'career-1', key: 'e'.repeat(64) } } }) });
     expect(svc.getSettings()).toMatchObject({ enabled: false, serverMayHoldData: true });
     const r = await svc.removeMe();
     expect(r).toMatchObject({ ok: true, removed: true, settings: { enabled: false, serverMayHoldData: false } });
@@ -674,7 +767,7 @@ describe('"Remove me from online services"', () => {
   });
 
   it('with nothing ever sent to this server: no request, online off, removed false', async () => {
-    const { svc, sent } = setup({ store: memoryOnlineSettingsStore({ enabled: true, displayName: 'Night Owl' }) });
+    const { svc, sent } = setup({ store: memoryOnlineSettingsStore({ serverUrl: LOCAL, enabled: true, displayName: 'Night Owl' }) });
     expect(await svc.removeMe()).toMatchObject({ ok: true, removed: false, settings: { enabled: false } });
     expect(sent).toHaveLength(0);
   });
@@ -731,7 +824,7 @@ describe('Ranks (Tablet)', () => {
   });
 
   it('no key for this career on this server: the boards only (no key is made just to look)', async () => {
-    const { svc, sent, store } = setup({ reply: server, store: memoryOnlineSettingsStore({ enabled: true, displayName: 'Night Owl' }) });
+    const { svc, sent, store } = setup({ reply: server, store: memoryOnlineSettingsStore({ serverUrl: LOCAL, enabled: true, displayName: 'Night Owl' }) });
     const r = await svc.getRanks();
     expect(sent.map((s) => s.url).some((u) => u.endsWith('/v1/me/ranks'))).toBe(false);
     expect(sent.every((s) => s.headers[PLAYER_KEY_HEADER] === undefined)).toBe(true);
@@ -742,7 +835,7 @@ describe('Ranks (Tablet)', () => {
   it('a board that fails gives an error state with the reason', async () => {
     const { svc } = setup({
       reply: { status: 503, body: { ok: false, error: 'serverError', message: 'down for maintenance' } },
-      store: memoryOnlineSettingsStore({ enabled: true, displayName: 'Night Owl' }),
+      store: memoryOnlineSettingsStore({ serverUrl: LOCAL, enabled: true, displayName: 'Night Owl' }),
     });
     expect(await svc.getRanks()).toEqual({ status: 'error', message: 'down for maintenance' });
   });

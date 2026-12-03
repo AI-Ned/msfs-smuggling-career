@@ -26,9 +26,22 @@
  * `onlineSharedRoutes` (M9 2c-i) remembers the route code each logbook entry
  * was shared as, per server and career (sharedRouteKey), so a second SHARE
  * ROUTE on the same delivery shows the same code without another POST.
+ *
+ * The default server moved from a local `wrangler dev` (LOCAL_DEV_SERVER_URL)
+ * to the hosted Worker on 2026-12-03. Every save writes the server URL, so a
+ * player.db from before then holds the old default even if the player never
+ * chose a server. `onlineServerUrlChosen` (written true by every save from
+ * then on; no migration, it is one more key of the `settings` table) tells
+ * the two apart: a stored LOCAL_DEV_SERVER_URL without it is read as "not
+ * chosen", i.e. the current default (resolveStoredServerUrl), and online is
+ * read as OFF so nothing goes to the hosted server before the player turns
+ * online on again for it. The keys stored for the local URL stay where they
+ * are and nothing is sent to it, as with any server change while online is
+ * off ("Remove me" still reaches it if the player sets that URL again). Any
+ * other stored URL, and the local URL saved by this or a later build, is kept.
  */
 import { ONLINE } from '@smuggler/content';
-import { DEFAULT_ONLINE_SERVER_URL, normaliseRouteCode } from '@smuggler/shared';
+import { DEFAULT_ONLINE_SERVER_URL, LOCAL_DEV_SERVER_URL, normaliseRouteCode } from '@smuggler/shared';
 import type Database from 'better-sqlite3';
 import { dbKeyValueSettings, memoryKeyValueSettings, type KeyValueSettings } from '../preferences/preferences';
 
@@ -74,6 +87,8 @@ export const ONLINE_SETTING_KEYS = {
   shareLocation: 'onlineShareLocation',
   displayName: 'onlineDisplayName',
   serverUrl: 'onlineServerUrl',
+  /** true once a build with the hosted default (2026-12-03) saved the URL (module notes). */
+  serverUrlChosen: 'onlineServerUrlChosen',
   playerKeys: 'onlinePlayerKeys',
   /** M9 phase 1's single key (for the stored server URL); read for migration, then null. */
   legacyPlayerKey: 'onlinePlayerKey',
@@ -138,6 +153,17 @@ function parsePlayerKeys(v: unknown): Record<string, PlayerKey> {
   return out;
 }
 
+/**
+ * The server URL to use for a stored one: the old local default saved before
+ * the hosted default existed (no `chosen` mark) means "never chosen", so the
+ * current default; anything else is kept. null: use the default.
+ */
+export function resolveStoredServerUrl(stored: unknown, chosen: unknown): { url: string; movedFromOldDefault: boolean } | null {
+  if (typeof stored !== 'string') return null;
+  if (stored === LOCAL_DEV_SERVER_URL && chosen !== true) return { url: DEFAULT_ONLINE_SERVER_URL, movedFromOldDefault: true };
+  return { url: stored, movedFromOldDefault: false };
+}
+
 /** The Online settings over any KeyValueSettings (player.db, or memory without one). */
 export function onlineSettingsStore(kv: KeyValueSettings): OnlineSettingsStore {
   const K = ONLINE_SETTING_KEYS;
@@ -152,10 +178,17 @@ export function onlineSettingsStore(kv: KeyValueSettings): OnlineSettingsStore {
       if (typeof enabled === 'boolean') out.enabled = enabled;
       if (typeof share === 'boolean') out.shareLocation = share;
       if (typeof name === 'string') out.displayName = name;
-      if (typeof url === 'string') out.serverUrl = url;
+      const resolved = resolveStoredServerUrl(url, v.get(K.serverUrlChosen));
+      if (resolved) {
+        out.serverUrl = resolved.url;
+        // The player opted in for a server on this PC, not the hosted one: they turn online on again for it.
+        if (resolved.movedFromOldDefault) out.enabled = false;
+      }
       const keys = parsePlayerKeys(v.get(K.playerKeys));
       const legacy = parsePlayerKey(v.get(K.legacyPlayerKey));
-      if (legacy && keys[out.serverUrl] === undefined) keys[out.serverUrl] = legacy;
+      // The phase 1 key belongs to the URL stored then (or that build's default, the local one), not a resolved default.
+      const legacyUrl = typeof url === 'string' ? url : LOCAL_DEV_SERVER_URL;
+      if (legacy && keys[legacyUrl] === undefined) keys[legacyUrl] = legacy;
       out.playerKeys = keys;
       out.retiredKeys = parseRetiredKeys(v.get(K.retiredKeys));
       out.sharedRoutes = parseSharedRoutes(v.get(K.sharedRoutes));
@@ -169,6 +202,7 @@ export function onlineSettingsStore(kv: KeyValueSettings): OnlineSettingsStore {
           [K.shareLocation, s.shareLocation],
           [K.displayName, s.displayName],
           [K.serverUrl, s.serverUrl],
+          [K.serverUrlChosen, true],
           [K.playerKeys, s.playerKeys],
           [K.legacyPlayerKey, null],
           [K.retiredKeys, s.retiredKeys],

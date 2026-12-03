@@ -15,7 +15,8 @@
 // (https://docs.flightsimulator.com/msfs2024/html/8_SDK_Tools/Package_Tool/Package_Tool.htm).
 // -nopause (no "press a key" at the end): as used by the infinity-build-package
 // wrapper (https://docs.rs/crate/infinity-build-package/0.3.5/source/src/lib.rs).
-// Not yet run on this machine; see README.md.
+// The user ran it on 2026-12-03 (the reference build for scripts/community-package.mjs,
+// which builds the same package without fspackagetool; see README.md).
 
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';

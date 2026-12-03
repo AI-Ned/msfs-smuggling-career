@@ -37,14 +37,23 @@
   display: flex;
   flex-direction: column;
 
+  // The open view takes exactly the space left under the tabs (basis 0, then grow), whatever its content.
+  // With `flex: 1 1 auto` its basis was its content height: a long view (CARDS, a MISSION with a job) asked
+  // for more than the tablet has, the column shrank both children to fit, and the tablet's browser
+  // (Coherent) let the tab row shrink below its buttons (no automatic minimum height for flex items), so
+  // the view's panels were drawn over the lower half of the tabs. Short views (MAP, LINK) fitted, so the
+  // tabs looked right there. Browsers keep the tab row whole (min-height: auto), so the harness never showed it.
+  // test/layout.test.ts checks these rules.
   .view {
-    flex: 1 1 auto;
+    flex: 1 1 0px;
     min-height: 0;
     overflow-y: auto;
   }
 
+  // The tab row never shrinks: it keeps its buttons' height on every view.
   .view-tabs {
     display: flex;
+    flex: 0 0 auto;
     gap: 1vw;
     margin-bottom: 2vh;
   }

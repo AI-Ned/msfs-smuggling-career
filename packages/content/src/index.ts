@@ -249,3 +249,4 @@ export { MP_CREWS, MP_CREWS_TEXT, CREWS_APP_TEXT, mpHomeBaseByCode, type MpHomeB
 export { MAP_PLAYER_STYLE, MAP_PLAYER_TEXT, MAP_TERRITORY_LIST_TEXT } from './mapPlayers.js';
 export { REPORT_TEXT, REPORTS } from './reports.js';
 export { IMAGE_RULES, IMAGE_TEXT, type ImageRules } from './images.js';
+export { MAP_AIRSPACE_STYLE, MAP_AIRSPACE_TEXT, OPENAIP_LICENCE, type AirspaceGroupStyle, type AirspaceStyleGroup, type AirspaceTypeStyle } from './mapAirspace.js';

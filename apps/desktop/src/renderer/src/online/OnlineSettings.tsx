@@ -1,5 +1,5 @@
 import { ONLINE, ONLINE_TEXT, SANDBOX_TEXT } from '@smuggler/content';
-import type { OnlineSettingsFailure, OnlineSettingsPatch, OnlineSettingsResult, OnlineSettingsView, RemoveMeResult, SmugglerApi } from '@smuggler/shared';
+import { DEFAULT_ONLINE_SERVER_URL, LOCAL_DEV_SERVER_URL, type OnlineSettingsFailure, type OnlineSettingsPatch, type OnlineSettingsResult, type OnlineSettingsView, type RemoveMeResult, type SmugglerApi } from '@smuggler/shared';
 import { useEffect, useState } from 'react';
 import { useOnlineSettings } from './use-online-settings';
 
@@ -33,15 +33,26 @@ export interface OnlineSettingsPanelProps {
   initialConfirm?: boolean;
   /** Start with this remove-me line shown (render tests). */
   initialRemoveNote?: { text: string; isError: boolean } | null;
+  /** Show the local dev server hint; defaults to dev builds only (installed builds never show it). */
+  showDevHint?: boolean;
 }
 
 /**
  * Settings → Online (M9 phase 1), a section of the Settings screen: the
  * opt-in (OFF by default), live-map sharing, the display name and the server
- * URL, and (2a) "Remove me from online services" behind a confirm step.
+ * URL (the hosted default, a reset to it, and in dev builds the local dev URL
+ * as a hint), and (2a) "Remove me from online services" behind a confirm step.
  * Pure apart from the drafts.
  */
-export function OnlineSettingsPanel({ view, onSave, onView, onRemoveMe, initialConfirm = false, initialRemoveNote = null }: OnlineSettingsPanelProps) {
+export function OnlineSettingsPanel({
+  view,
+  onSave,
+  onView,
+  onRemoveMe,
+  initialConfirm = false,
+  initialRemoveNote = null,
+  showDevHint = import.meta.env.DEV,
+}: OnlineSettingsPanelProps) {
   const t = ONLINE_TEXT;
   const [name, setName] = useState(view?.displayName ?? '');
   const [url, setUrl] = useState(view?.serverUrl ?? '');
@@ -136,8 +147,18 @@ export function OnlineSettingsPanel({ view, onSave, onView, onRemoveMe, initialC
         <input type="text" name="onlineServerUrl" value={url} disabled={disabled} onChange={(e) => setUrl(e.target.value)} />
       </label>
       <p className="muted">{t.serverUrlHint}</p>
+      <p className="muted online-server-default">{t.serverUrlDefault(DEFAULT_ONLINE_SERVER_URL)}</p>
+      {showDevHint && <p className="muted online-server-dev">{t.serverUrlDevHint(LOCAL_DEV_SERVER_URL)}</p>}
       <button type="button" className="online-save" disabled={disabled} onClick={() => save({ displayName: name, serverUrl: url })}>
         {t.save}
+      </button>
+      <button
+        type="button"
+        className="online-server-reset"
+        disabled={disabled || view?.serverUrl === DEFAULT_ONLINE_SERVER_URL}
+        onClick={() => save({ serverUrl: DEFAULT_ONLINE_SERVER_URL })}
+      >
+        {t.serverUrlReset}
       </button>
       <p className="muted" role="status">
         {on ? t.status.on : t.status.off}

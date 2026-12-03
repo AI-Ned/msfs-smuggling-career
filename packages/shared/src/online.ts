@@ -30,8 +30,21 @@ export function isPlayerKey(v: unknown): v is string {
   return typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
 }
 
-/** Where the client points until the player sets a server: `wrangler dev` on this PC (nothing is deployed yet). */
-export const DEFAULT_ONLINE_SERVER_URL = 'http://127.0.0.1:8787';
+/**
+ * Where the client points until the player sets a server: the hosted Worker
+ * (apps/server), deployed to Cloudflare on 2026-12-03 [C] (user-approved deploy).
+ * Infrastructure, not a gameplay number, so it lives here beside the wire
+ * contract rather than in packages/content.
+ */
+export const DEFAULT_ONLINE_SERVER_URL = 'https://smuggler-online.pycrawl.workers.dev';
+
+/**
+ * A local `wrangler dev` on this PC (`pnpm --filter @smuggler/server dev`).
+ * It was the default until the deploy on 2026-12-03, so a stored URL equal to
+ * it may only mean "never chosen" (apps/desktop online-settings-store.ts).
+ * Developers type it in Settings → Online to use a local server.
+ */
+export const LOCAL_DEV_SERVER_URL = 'http://127.0.0.1:8787';
 
 /**
  * A server URL the client may use: https anywhere, or plain http only to this

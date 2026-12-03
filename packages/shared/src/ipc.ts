@@ -19,7 +19,7 @@ import type { BoardState, FleetOrder } from './board.js';
 import type { AppSettings, FailuresState } from './failures.js';
 import type { CareerCreateInput, CareerCreateResult, CareerIdentity, CareerMode, CareerModeResult, DbStartNewResult } from './career.js';
 import type { LoanPayment, LoanResult, LoanState } from './loan.js';
-import type { BasemapStatus, ChartLayerId, ChartLayerStatus, MapAirportPanel, MapLayersState, MapPlace, TerrainTilesStatus } from './map.js';
+import type { AirspaceTilesStatus, BasemapStatus, ChartLayerId, ChartLayerStatus, MapAirportPanel, MapLayersState, MapPlace, TerrainTilesStatus } from './map.js';
 import type { PagerReadTarget, PagerState } from './pager.js';
 import type { JourneyState } from './journey.js';
 import type { SpecialOpsState } from './ops.js';
@@ -422,6 +422,15 @@ export const IPC_CHANNELS = {
   imagesRemove: 'images:remove',
   /** main → renderer push: ImagesState whenever an image was set or removed. */
   imagesUpdated: 'images:updated',
+  /** invoke: AirspaceTilesStatus (is the bundled openAIP airspace overlay present; M4 item 4). */
+  mapAirspaceStatus: 'map:airspaceStatus',
+  /**
+   * invoke(z, x, y): one Mapbox Vector Tile (uncompressed) of the bundled
+   * airspace.pmtiles. Main checks that z/x/y are integers inside its zooms; an
+   * empty array for a tile the archive doesn't hold; null when unavailable or
+   * the arguments are invalid.
+   */
+  mapReadAirspaceTile: 'map:readAirspaceTile',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -752,6 +761,10 @@ export interface SmugglerApi {
   /** REMOVE PHOTO / REMOVE IMAGE. */
   removeImage(target: ImageTarget): Promise<ImageResult>;
   onImagesUpdated(listener: (state: ImagesState) => void): Unsubscribe;
+  /** The Map tab's openAIP airspace overlay (M4 item 4): is the bundled archive present. */
+  getAirspaceStatus(): Promise<AirspaceTilesStatus>;
+  /** One airspace vector tile (MVT bytes); empty when the archive has no such tile; null when unavailable or invalid. */
+  readAirspaceTile(z: number, x: number, y: number): Promise<Uint8Array | null>;
 }
 
 /** Key under which the preload script exposes the API on `window`. */
