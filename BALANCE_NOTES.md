@@ -4,6 +4,10 @@ BUILD_PLAN §6 M8 item 4. This is a best-guess balance, made before anyone has p
 (2026-12-02): "Balancing will come in a later review, we need to play it first to understand what needs balancing.
 Just balance to your best guess." Every number changed here is a [D] proposal. No [C] value was changed.
 
+M8 item 4b (user-approved 2026-12-03) then added the T3–T5 board jobs and the L22 class XP pace, and reran the sim. See
+"M8 item 4b: T3–T5 board jobs and the L22 class pace" at the end. The "Simulation output" section below is the balance
+pass itself, before item 4b.
+
 ## How the numbers were measured
 
 `tools/balance-sim` (`@smuggler/balance-sim`) plays whole careers, L1 to L50, on the real engine and content. It is pure
@@ -22,7 +26,8 @@ game, so the game never reads them. The player:
 - lands 15% butter, 60% smooth, 20% firm and 5% hard;
 - crashes 2% of jobs, and is spotted on 3% once radar opens;
 - keeps a cash buffer of 4 jobs;
-- buys an aircraft only when it is at least 15% faster than the one owned, borrowing the gap;
+- buys an aircraft only when it is at least 15% faster than the one owned, or (since item 4b) when it is the first of a
+  class that an open board tier needs, borrowing the gap;
 - hires one crew member per job while a slot is free;
 - builds one lab per line and sells the goods by crew runs at a zone multiplier of 1.0;
 - wins 0.15 turf wars a day;
@@ -43,6 +48,9 @@ Results are the average of 6 seeded careers.
 | Trade at the daily cap: the best zone gap pays at most 5× an average job | Trade is a side line, not a replacement for jobs. |
 | Every loan tier is repaid by the 25% auto-repay within 150 jobs | No debt spiral. |
 | Classes 3 and 4 are owned within 4 levels of their unlock | Every class the board needs is affordable. |
+| T3, T4 and T5 are each at least 10% of the jobs in the band they open in (L16–20, L21–25, L31–35), and none is flown before L16 | The higher tiers are worth flying, and open on the [C] ladder. |
+| No job earns a class pace rate before L22 | The pace starts at its [C] unlock. |
+| From L22, every open class's best XP per play hour is 75–110% of the fastest open class's | No class shortcut after L22 (§3 [C]), and no class left far behind. |
 
 The plan's "~L10 in ~8 h" target is not met, and it can't be met without breaking [C] numbers. See "Open questions".
 
@@ -443,8 +451,9 @@ Loan tiers: repayment by the 25% auto-repay at the average job pay when the tier
 1. **The early pace.** The sim reaches L10 at about 30 h of play, and L12–15 is the slowest stretch (6–11 h per level
    in a class-1 single before the L16 turboprop). Does it feel like a grind? The fix would be early XP, which is
    [C]-anchored (see open questions).
-2. **Late XP.** An L31, T3, 258 nm job now shows about 1,005 XP. The reference sighting was 1,774 (§3 [S]). If late
-   levels feel slow, raise `xpPerNmGrowth` towards 1.06–1.073.
+2. **Late XP.** An L31, T3, 258 nm job now shows about 1,005 XP on the card. The reference sighting was 1,774 (§3 [S]).
+   Since item 4b, flying it in a turboprop at L31 adds the class pace (×1.74), so the debrief gives about 1,750 before
+   grades. If late levels feel slow, raise `xpPerNmGrowth` towards 1.06–1.073.
 3. **Line 1 volume.** A Grow Room now makes 120 / 200 / 320 kg a batch, eight batches a day. Check that crew runs can
    actually move it (a C152 holds 100 kg). The sim assumes every batch is sold.
 4. **Class 4 is a save-up.** The HondaJet ($1.2M) unlocks at L22. With the $500k loan cap the simulated player buys a
@@ -467,13 +476,10 @@ Loan tiers: repayment by the 25% auto-repay at the average job pay when the tier
 
 ## What the simulation doesn't cover (gaps)
 
-- **The board generates only tiers 1–2** (M1 scope, `unlockedTiersAt(49) = [1, 2]`). The [C] tier pay multipliers of
-  ×2.5, ×4 and ×7 for T3–T5 never apply, so pay from L15 on is understated by up to about 7×. Every late-game ratio
-  above (labs, trade and loans vs a job; class 5–6 affordability) is measured against T1–2 pay. No plan item adds
-  T3–T5 board jobs yet. When one lands, rerun the sim. Expect to raise the class 5–6 loan tiers and to see labs and
-  trade shrink relative to flying.
-- **No class XP normalisation from L22** (§3 [C], §18.6's "4.19× aircraft rate"). Our XP per hour still depends on
-  aircraft speed, which is part of why the XP growth was lowered.
+- ~~The board generates only tiers 1–2~~ and ~~no class XP normalisation from L22~~: both added in M8 item 4b (see the
+  last section).
+- **Heavy loads.** §3's "heavy loads bump the class" and "some T5 jobs need a Heavy" are not modelled: every T5 job
+  needs class 5, and the sim flies class 6 never.
 - **Not modelled:**
   - the first-delivery +25%;
   - ocean crossings (×2), named jobs, pickups, contested jobs and Fleet Orders;
@@ -492,9 +498,148 @@ Loan tiers: repayment by the 25% auto-repay at the average job pay when the tier
    [C] calibration?
 2. **Late XP growth.** Keep 1.05 (a smooth 6–9 h per level from L12 to L49, but an L31 card shows ~1,005 XP against
    the 1,774 sighting), or go back to 1.073 (matches the sighting, but levels after L22 go about 3× faster than
-   mid-game until class XP normalisation exists)?
+   mid-game until class XP normalisation exists)? Since item 4b the class pace exists, and the L22–50 levels now take
+   4–6 h each (L12–21 still 6–10 h). See the item 4b section before changing this.
 3. **The haggler** (from the M4 review). Decided by the orchestrator in the M8 follow-up: several hagglers' sell
    bonuses still add up, but the total is capped at +10% (`maxTotalSellShare` 0.1, [D]). The rent discount is unchanged
    and uncapped. If you'd rather have them stack freely, or cap them higher, it is one number in `balance.ts`.
-4. **A T3–T5 board item.** Should one be added to the plan, along with class XP normalisation? It is the biggest
-   missing piece for late-game balance.
+4. **A T3–T5 board item.** Answered: the user approved M8 item 4b on 2026-12-03, and it is built (see the last
+   section, which has its own open questions).
+
+## M8 item 4b: T3–T5 board jobs and the L22 class pace
+
+User-approved 2026-12-03 ("Yes, build it now"). The board now offers tiers 3–5, and from L22 every aircraft class
+levels at the same pace (deep dive §3 [C] "From L22, XP is normalised across classes"; §18.6 [C] the debrief's
+aircraft-class XP rate). No [C] value was changed.
+
+### What was added
+
+| Number | Value | Tag | Where |
+|---|---|---|---|
+| `board.tiers` T3 / T4 / T5 `payMultiplier` | ×2.5 / ×4 / ×7 | [C] §3 | `balance.ts` |
+| `board.tiers` T3 / T4 / T5 `minClass` | 3 / 4 / 5 | [C] §3 | `balance.ts` |
+| A tier opens at the later of its own unlock and its minimum class's unlock | T3 L16, T4 L22, T5 L32 | [C] ladder | `unlockedTiersAt` |
+| `board.classes` 3–6 `placeholderCargoKg` | 350 / 500 / 1,000 / 15,000 kg | [D] | `balance.ts` |
+| `board.classes` 3–6 `placeholderCruiseKt` | 180 / 410 / 450 / 480 kt | [D] | `balance.ts` |
+| `classXpPace.paceKtByClass` | 200 / 250 / 320 / 470 / 500 / 520 kt (classes 1–6) | [D] | `balance.ts` |
+| `classXpPace.rateStep` | 0.01 | [D] | `balance.ts` |
+| The class pace unlock | L22 (`feature.classXpPace`) | [C] §3 | `unlocks.ts` (existing) |
+
+- **Placeholder cargo and cruise** for classes 3–6 are the smallest catalogue aircraft's figures. A content test checks
+  that every catalogue aircraft of the class can carry the placeholder, and that the T3–T5 goods fit it. They size the
+  board's cargo and its timing for classes with no aircraft data, as classes 1–2 already did.
+- **Class pace.** Each class's pace is `paceKtByClass[c] × (1 + xpTierStep × (best open tier for c − 1))`. That is how
+  fast its fastest aircraft earns XP on the best job it can fly. The rate is the fastest open class's pace ÷ the class's
+  own, rounded to 0.01. The pace speeds are the custom-aircraft cruise ceilings, so no catalogue aircraft out-paces its
+  class (an engine test checks every catalogue aircraft, L22–50). The rate follows the aircraft flown, not the job. It
+  applies after the grades and Blind Eye, before the territory bonus, and shows as a "Class pace" debrief row. At ×1
+  there is no row.
+- **Rates.** L22: single ×3.41, twin ×2.37, turboprop ×1.64, light jet ×1. L30: turboprop ×1.74, light jet ×1.06,
+  medium jet ×1. L32: single ×4.00, turboprop ×1.92, light jet ×1.17. L40: turboprop ×2.00, light jet ×1.22, medium
+  jet ×1.04, heavy ×1. A class flown while still locked (sandbox "unlock all aircraft") can rate below ×1: a heavy at
+  L22 is ×0.90.
+- **Our rate differs from the §18.6 sighting.** The reference showed a 4.19× rate on an L28 turboprop flight. Its
+  formula isn't public, and ours gives ×1.64 there. Ours is built to remove the class shortcut, not to match that card.
+- **Board size** by unlocked tiers (12/15/18/22/25, already in content) now reaches 18 jobs at L16, 22 at L22 and 25 at
+  L32. **Fleet Orders** cover every class with board data, so class 6 orders are now selectable from L40.
+
+### Simulator changes
+
+- The job choice multiplies each job's XP by the class pace rate of the aircraft that would fly it.
+- The XP chain is grades → class pace → territory → reward card → spotted, as in the engine.
+- New assumption `buyForOpenTiers` (`assumptions.ts`): the player also buys the first aircraft of a class that an open
+  tier needs, even when it isn't 15% faster (T5 needs a medium jet, which is only about 9% faster than the CJ4).
+  Because of this the player now buys a twin at L9–10 (before: never), which makes L6–15 a little faster.
+- New tables: jobs flown by tier with the class pace share and rate, and the XP pace by class.
+- New guard rails: the last three rows of "Targets".
+
+### Before and after
+
+Before is the balance pass's "After" (same content, T1–2 board only). After is this item.
+
+| Measure | Before | After |
+|---|---|---|
+| Jobs / play hours to L50 | 191 / 310 h (155 days) | 150 / 245 h (122 days) |
+| Play hours to L10 | 31 h | 29 h |
+| Slowest level after L11 | L15 10.6 h | L15 9.8 h |
+| Labs' share of income, L36–50 | 61–63% | 31–33% |
+| Cards' share of income, max from L11 | 28% (L26–30) | 26% (L26–30) |
+| Lab ÷ a day of flying, worst line | 1.05 (line 2 T3) | 0.52 (line 2 T3) |
+| Trade, best zone gap ÷ job (worst row) | 4.3 | 3.2 (L15 T2) |
+| Loans, jobs to repay, classes 3 / 4 / 5 / 6 | 73 / 96 / 85 / 123 | 50 / 45 / 44 / 32 |
+| First owned class 2 / 3 / 4 / 5 | never / L17 / L26 / never | L9 / L17 / L24 / L38 |
+| Cash at L50 | $9.5M | $7.7M |
+
+Time to level by band:
+
+| Levels | h/level before | h/level after | Cum h before | Cum h after | Avg pay before | Avg pay after | Avg XP before | Avg XP after |
+|---|---|---|---|---|---|---|---|---|
+| L1-5 | 1.6 | 1.6 | 8.0 | 8.0 | $2.3k | $2.3k | 171 | 171 |
+| L6-10 | 4.5 | 4.2 | 30.7 | 29.1 | $5.8k | $6.4k | 298 | 324 |
+| L11-15 | 7.1 | 6.3 | 66.3 | 60.7 | $7.0k | $9.1k | 393 | 466 |
+| L16-20 | 7.3 | 6.8 | 102.9 | 94.9 | $16k | $23k | 876 | 929 |
+| L21-25 | 7.0 | 4.7 | 137.9 | 118.4 | $24k | $51k | 1,428 | 2,291 |
+| L26-30 | 6.0 | 5.0 | 167.7 | 143.2 | $40k | $79k | 2,672 | 3,252 |
+| L31-35 | 6.7 | 4.7 | 201.3 | 166.5 | $39k | $122k | 3,129 | 4,534 |
+| L36-40 | 7.6 | 5.6 | 239.4 | 194.5 | $37k | $145k | 3,642 | 4,926 |
+| L41-45 | 7.7 | 5.7 | 277.8 | 223.2 | $36k | $150k | 4,871 | 6,415 |
+| L46-50 | 6.5 | 4.3 | 310.0 | 244.7 | $39k | $151k | 5,519 | 8,801 |
+
+Per level after: L12–21 take 5.9–9.8 h each, L22–49 take 3.2–6.3 h each.
+
+Jobs flown by tier, and the class pace (share of jobs with a rate other than ×1, average rate):
+
+| Levels | T1 | T2 | T3 | T4 | T5 | Paced jobs | Avg rate |
+|---|---|---|---|---|---|---|---|
+| L16-20 | 22% | 34% | 44% | - | - | - | - |
+| L21-25 | 8% | 33% | 28% | 31% | - | 24% | ×1.64 |
+| L26-30 | 6% | 30% | 13% | 51% | - | 24% | ×1.11 |
+| L31-35 | 1% | 34% | 16% | 23% | 25% | 75% | ×1.14 |
+| L36-40 | 9% | 22% | 23% | 21% | 25% | 51% | ×1.12 |
+| L41-45 | 18% | 20% | 20% | 15% | 27% | 100% | ×1.04 |
+| L46-50 | 22% | 20% | 11% | 21% | 25% | 100% | ×1.04 |
+
+XP per play hour by class, as a share of the fastest open class (each class's target aircraft on its best open tier,
+the longest leg that fits the session, turnaround included):
+
+| Level | Single | Twin | Turboprop | Light jet | Medium jet | Heavy |
+|---|---|---|---|---|---|---|
+| L16 | 0.44 | 0.56 | 1.00 | - | - | - |
+| L21 | 0.44 | 0.56 | 1.00 | - | - | - |
+| L22 | 0.93 | 0.83 | 1.03 | 1.00 | - | - |
+| L30 | 0.91 | 0.81 | 1.00 | 0.97 | 1.00 | - |
+| L32 | 0.90 | 0.81 | 1.00 | 0.97 | 1.00 | - |
+| L40 | 0.90 | 0.81 | 0.99 | 0.97 | 1.00 | 1.00 |
+
+The class pace rates each class by its fastest possible aircraft. Slower aircraft in the class, and the turnaround time
+(which weighs more on short legs), keep the slow classes at 81–93% of the top. That is inside the 75–110% guard. Before
+L22 a turboprop levels about 2.3× faster than a single, which is the [C] design (the pace starts at L22).
+
+### Against the targets
+
+- **~L10 in ~8 h**: still about 29 h. This item doesn't change it (T3 opens at L16), and the early XP is [C]-anchored
+  (open question 1 above).
+- **Smooth to L50**: yes, and all guards pass. The slowest stretch is now L12–21 (6–10 h per level), and L22 onwards is
+  faster (4–6 h). L21 → L22 drops from 7.0 h to 4.4 h, the biggest step in the curve (inside the 2× band guard).
+- **No class shortcut after L22**: yes, by construction, and checked by an engine test and a sim guard.
+
+### Things to watch (item 4b)
+
+1. **The L22 step.** T4 and the class pace arrive together at L22, so levels get about 40% shorter there. If that
+   feels like a jump, a smaller `xpTierStep` (0.15, [D]) would soften both T3–T5 XP and the pace.
+2. **Cash late.** T5 pays ×7 [C]. Average job pay reaches about $150k at L41–50, and cash piles up to about $7.7M at
+   L50, even after buying a $5M medium jet. Crashes cost more too (L36–40: $528k in the band, T5 crash ×5 [C]).
+3. **Heavies.** The cheapest heavy is $15M, and the sim never buys one. Nothing on the board needs class 6 yet (see the
+   heavy-loads gap above).
+4. **Shared routes** (FLY THIS ROUTE) now draw T3–T5 as well, because they pick from the open tiers.
+
+### Open questions (item 4b)
+
+1. Confirm each [D]: the class 3–6 placeholder cargo and cruise, the six pace speeds, and the 0.01 rate step.
+2. Our L28 turboprop rate is ×1.64, against the reference's sighted 4.19×. Keep ours (no shortcut, equal pace), or aim
+   closer to the sighting?
+3. A class flown while still locked (sandbox) rates below ×1. Keep that, or floor the rate at ×1?
+4. Class 6 Fleet Orders are now open from L40, though no board job needs a heavy. Keep that?
+5. Should heavy loads bump the class, with some T5 jobs needing a heavy (§3)? That isn't built.
+6. Hits under the class pace: keep T2/class 2, or follow the board's top tier / a T3 turboprop as the [S] card shows?
+   (needs the user; revisits M5 hits). The sim has no hits guard yet.

@@ -129,6 +129,7 @@ import type { LoanConfig } from '../loan/loan.js';
 import { applyXp, levelFromTotalXp, type LevelsConfig } from '../levels/levels.js';
 import { applyCrashPenalty, applyPayout, crashFailsJob, crashMultiplierOf, crashPenaltyRadiusNmOf, crashPenaltyUsd, type CrashConfig } from './crash.js';
 import { buildDebrief, mandatoryLegsOf, type GradingConfig } from './grading.js';
+import { applyClassXpRate } from './class-pace.js';
 import { cashAfterCards, runCardEffects, waitingCardForRun, xpAfterCard } from '../rewardCards/effects.js';
 import type { RewardCardConfig } from '../rewardCards/rewardCards.js';
 import type { RunFlightEvent, RunFlightRecord } from './types.js';
@@ -204,7 +205,7 @@ export type RunConfig = GradingConfig &
   ModifierConfig &
   DivertConfig &
   TemplateConfig &
-  Pick<Balance, 'arrival' | 'board' | 'career' | 'pickup' | 'radar' | 'offField'>;
+  Pick<Balance, 'arrival' | 'board' | 'career' | 'pickup' | 'radar' | 'offField' | 'pay' | 'classXpPace'>;
 
 export const DEFAULT_RUN_CONFIG: RunConfig = {
   debrief: balance.debrief,
@@ -223,6 +224,8 @@ export const DEFAULT_RUN_CONFIG: RunConfig = {
   pickup: balance.pickup,
   radar: balance.radar,
   offField: balance.offField,
+  pay: balance.pay,
+  classXpPace: balance.classXpPace,
 };
 
 /** Career totals. Saved in player.db by the desktop host (cash and debt rebuilt from the ledger; career/save.ts). */
@@ -862,8 +865,11 @@ function onStopped(
       graded = buildDebrief(active.job, legs, event.atMs, cfg, flownEntry, false, modifier, route, holdSec, overheadLegs);
     }
   }
-  // The territory bonus on XP (M5): after the grades (and Blind Eye), before the XP card (§3).
-  const turf = applyTerritoryBonus(diverted.cashUsd, graded.totalXp, territory);
+  // The class pace (M8 item 4b; §3/§18.6 [C], from L22): the flown aircraft's class (else the job's), after the grades
+  // (and Blind Eye), before the territory bonus. The career level is the one the run is completed at.
+  const paced = applyClassXpRate(graded.totalXp, flownEntry?.class ?? active.job.requiredClass, state.career.level, cfg);
+  // The territory bonus on XP (M5): after the class pace, before the XP card (§3).
+  const turf = applyTerritoryBonus(diverted.cashUsd, paced.totalXp, territory);
   const xp = xpAfterCard(turf.totalXp, fx.xpMultiplier, cfg);
   if (fx.xpMultiplier && xp.row) {
     cardsUsed.push(fx.xpMultiplier);
@@ -885,6 +891,7 @@ function onStopped(
     levelUp: levelUpOf(state.career.level, applied.levelUps),
     aircraftWear: ownedRunWear(active, legs, false, cfg),
     ...(active.failures && active.failures.length > 0 ? { mechanicalFailures: active.failures } : {}),
+    ...(paced.row ? { classRate: paced.row } : {}),
     ...(diverted.row ? { divert: diverted.row } : {}),
     ...(op ? { template: op } : {}),
     ...(active.job.pickup ? { pickup: debriefPickupOf(active, cfg) } : {}),

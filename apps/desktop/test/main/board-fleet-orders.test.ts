@@ -215,7 +215,7 @@ describe('BoardService: Fleet Orders', () => {
     expect([...tiers].sort()).toEqual([1, 2]);
   });
 
-  it('refuses an order that is not selectable (locked, not on the board yet, or garbage) and logs it; nothing changes', () => {
+  it('refuses an order that is not selectable (locked or garbage) and logs it; nothing changes', () => {
     const { board, logs, level } = harness();
     const before = board.getState();
     for (const bad of [2, 3, 'heavy', null, { cls: 1 }, 1.5]) {
@@ -223,8 +223,10 @@ describe('BoardService: Fleet Orders', () => {
     }
     level.value = 16;
     const at16 = board.getState();
-    expect(board.setFleetOrders(3).fleetOrders.selected).toBe('any');
-    expect(at16.fleetOrders.options.find((o) => o.value === 3)?.blockedBy).toBe('notOnBoard');
+    // Since M8 item 4b every unlocked class is on the board: class 3 can be ordered at L16, class 4 is still locked.
+    expect(board.setFleetOrders(4).fleetOrders.selected).toBe('any');
+    expect(at16.fleetOrders.options.find((o) => o.value === 4)?.blockedBy).toBe('locked');
+    expect(at16.fleetOrders.options.find((o) => o.value === 3)?.blockedBy).toBeNull();
     expect(logs.filter((m) => m.includes('refused'))).toHaveLength(7);
   });
 });

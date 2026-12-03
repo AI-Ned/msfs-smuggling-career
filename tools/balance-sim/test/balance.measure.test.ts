@@ -81,6 +81,33 @@ describe('balance simulation', () => {
     for (const row of economy.loans) expect(row.jobsToRepay, `class ${row.cls}`).toBeLessThanOrEqual(150);
   });
 
+  // M8 item 4b: the T3–T5 board jobs and the L22 class pace.
+  it('T3–T5 board jobs are flown: each tier is at least 10% of the jobs in the band it opens in (T3 L16–20, T4 L21–25, T5 L31–35)', () => {
+    for (const [tier, from] of [
+      [3, 16],
+      [4, 21],
+      [5, 31],
+    ] as const) {
+      const b = result.bands.find((x) => x.from === from);
+      expect(b?.tierShare[tier] ?? 0, `T${tier} in L${from}`).toBeGreaterThanOrEqual(0.1);
+    }
+    // ...and never before the level it opens at (T3 at L16 with the turboprop, T4 L22, T5 L32).
+    for (const b of result.bands.filter((x) => x.to < 16)) expect(b.tierShare[3] + b.tierShare[4] + b.tierShare[5], `L${b.from}-${b.to}`).toBe(0);
+  });
+
+  it('the class pace starts at L22: no job before it earns a rate', () => {
+    for (const b of result.bands.filter((x) => x.to < 22)) expect(b.classRate.share, `L${b.from}-${b.to}`).toBe(0);
+  });
+
+  it('no class shortcut after L22: no class out-levels the fastest open class by more than 10%, and none falls below 75% of it', () => {
+    const late = economy.pace.filter((p) => p.level >= 22);
+    expect(late.length).toBeGreaterThan(0);
+    for (const p of late) {
+      expect(p.vsTopClass, `L${p.level} class ${p.cls}`).toBeLessThanOrEqual(1.1);
+      expect(p.vsTopClass, `L${p.level} class ${p.cls}`).toBeGreaterThanOrEqual(0.75);
+    }
+  });
+
   it('the simulated player owns the classes that speed it up (3 and 4) within 4 levels of their unlock', () => {
     for (const cls of [3, 4] as const) {
       const buy = result.classBuys.find((c) => c.cls === cls);

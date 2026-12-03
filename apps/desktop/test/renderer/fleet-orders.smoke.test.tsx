@@ -1,5 +1,5 @@
-import { MISSIONS_TEXT, TRAVEL_TEXT } from '@smuggler/content';
-import { fleetOrderOptions } from '@smuggler/engine';
+import { balance, MISSIONS_TEXT, TRAVEL_TEXT } from '@smuggler/content';
+import { DEFAULT_BOARD_CONFIG, fleetOrderOptions } from '@smuggler/engine';
 import type { BoardState, HomeTurfRescueView } from '@smuggler/shared';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -57,14 +57,21 @@ describe('Fleet Orders control (render smoke test)', () => {
     expect(opts[6]?.label).toContain(MISSIONS_TEXT.fleetOrders.locked(40));
   });
 
-  it('at L16: class 2 can be picked; class 3 is unlocked but "not on the board yet"', () => {
+  it('at L16: classes 1–3 can be picked (M8 item 4b); class 4 is locked', () => {
     const html = renderToString(<MissionBoardView state={state(16, {}, 2)} onSetFleetOrders={() => {}} />);
     const opts = optionsOf(html);
-    expect(opts.filter((o) => !o.disabled).map((o) => o.value)).toEqual(['any', '1', '2']);
-    expect(opts.find((o) => o.value === '3')?.label).toBe(
+    expect(opts.filter((o) => !o.disabled).map((o) => o.value)).toEqual(['any', '1', '2', '3']);
+    expect(opts.find((o) => o.value === '4')?.label).toBe(MISSIONS_TEXT.fleetOrders.disabled(MISSIONS_TEXT.aircraftClass(4), MISSIONS_TEXT.fleetOrders.locked(22)));
+    expect(opts.find((o) => o.selected)?.value).toBe('2');
+  });
+
+  it('a class without board data reads "not on the board yet"', () => {
+    const noClass3 = { ...DEFAULT_BOARD_CONFIG, classes: { ...balance.classes, 3: { ...balance.classes[3], placeholderCargoKg: 0 } } };
+    const base = state(16, {}, 2);
+    const html = renderToString(<MissionBoardView state={{ ...base, fleetOrders: { ...base.fleetOrders, options: fleetOrderOptions(16, noClass3) } }} onSetFleetOrders={() => {}} />);
+    expect(optionsOf(html).find((o) => o.value === '3')?.label).toBe(
       MISSIONS_TEXT.fleetOrders.disabled(MISSIONS_TEXT.aircraftClass(3), MISSIONS_TEXT.fleetOrders.notOnBoard),
     );
-    expect(opts.find((o) => o.selected)?.value).toBe('2');
   });
 
   it('labels come from content', () => {

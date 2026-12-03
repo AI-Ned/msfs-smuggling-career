@@ -71,13 +71,18 @@ export function boardSize(unlockedTierCount: number, cfg: BoardConfig = DEFAULT_
 }
 
 /**
- * Board tiers open at a level, ascending (T1 at L1, T2 at L8). The unlock
- * level comes from the unlock ladder (`tier.N`, content/unlocks.ts), the single
- * source of truth; only tiers the board has balance data for are returned.
+ * Board tiers open at a level, ascending: T1 at L1, T2 at L8, T3 at L16, T4
+ * at L22, T5 at L32. A tier is on the board once its own ladder entry
+ * (`tier.N`, content/unlocks.ts, the single source of truth) AND its minimum
+ * class (`class.N`) are open: deep dive §1 [C] "Tier 3 cargo (jobs actually
+ * appear at 16 because turboprops unlock then)" although tier.3 is L15.
+ * Only tiers the board has balance data for are returned.
  */
 export function unlockedTiersAt(level: number, cfg: BoardConfig = DEFAULT_BOARD_CONFIG): BoardTier[] {
   const tiers = Object.keys(cfg.board.tiers).map(Number) as BoardTier[];
-  return tiers.filter((t) => isUnlocked('tier', tierUnlockId(t), level)).sort((a, b) => a - b);
+  return tiers
+    .filter((t) => isUnlocked('tier', tierUnlockId(t), level) && isUnlocked('aircraftClass', `class.${cfg.board.tiers[t].minClass}`, level))
+    .sort((a, b) => a - b);
 }
 
 export interface JobPrice {

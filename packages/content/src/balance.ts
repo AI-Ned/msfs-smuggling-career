@@ -13,14 +13,18 @@ export type Tier = 1 | 2 | 3 | 4 | 5;
 /** Aircraft classes (deep dive §2): 1 Light Single … 6 Heavy/Airliner. */
 export type AircraftClass = 1 | 2 | 3 | 4 | 5 | 6;
 
-/** Tiers the M1 board can generate (BUILD_PLAN §6 M1: "tier 1–2 cargo"). */
-export type BoardTier = 1 | 2;
+/**
+ * Tiers the board generates (BUILD_PLAN §6 M1 "tier 1–2 cargo"; tiers 3–5
+ * since M8 item 4b, user-approved 2026-12-03): every tier.
+ */
+export type BoardTier = Tier;
 
-/** Classes the board generates jobs for (the minimum classes of tiers 1–2); they carry the M1 placeholders. */
-export type BoardClass = 1 | 2;
-
-/** Classes the board doesn't generate jobs for yet (tiers 3–5 arrive later). */
-export type LaterClass = Exclude<AircraftClass, BoardClass>;
+/**
+ * Classes the board generates jobs for and sizes loads to (each carries the
+ * board placeholders): every class since M8 item 4b (classes 3–5 are the
+ * minimum classes of tiers 3–5; class 6 flies them under Fleet Orders).
+ */
+export type BoardClass = AircraftClass;
 
 /** Runway surface categories a class may use (matches RunwaySurfaceCategory in @smuggler/shared). */
 export type RunwaySurface = 'paved' | 'unpaved' | 'water' | 'unknown';
@@ -214,8 +218,8 @@ export interface Balance {
     /** The direction a sort starts in when its key is picked (clicking the active key toggles it). */
     sortFirstDirection: Readonly<Record<BoardSortKey, SortDirection>>;
   };
-  /** Aircraft classes 1–6 (deep dive §2); the board classes also carry the M1 placeholders. */
-  classes: Readonly<Record<BoardClass, BoardClassBalance>> & Readonly<Record<LaterClass, ClassBalance>>;
+  /** Aircraft classes 1–6 (deep dive §2), each with the board placeholders (load sizing, the time-grade fallback). */
+  classes: Readonly<Record<BoardClass, BoardClassBalance>>;
   /** The aircraft system (deep dive §2; catalogue in aircraft.ts). */
   aircraft: {
     /** Catalogue id of the aircraft the starterAircraft grant hands over (deep dive §18.3 [C]: a Cessna 152). */
@@ -328,6 +332,25 @@ export interface Balance {
     xpPerNmBase: number;
     xpPerNmGrowth: number;
     xpTierStep: number;
+  };
+  /**
+   * The class-independent XP pace (deep dive §3 [C] "From L22, XP is
+   * normalised across classes: the best job on any class's board levels you
+   * at the same pace"; §18.6 [C] the debrief's "aircraft-class XP rate" row;
+   * M8 item 4b). The unlock level is the ladder's `feature.classXpPace`
+   * (unlocks.ts). Engine run/class-pace.ts.
+   *
+   * A class's pace = paceKtByClass[c] × (1 + pay.xpTierStep × (its best open
+   * tier − 1)): the XP per hour its fastest aircraft earns on the best job it
+   * may fly. From the unlock, a completed run's graded XP is × the flown
+   * class's rate = the fastest open class's pace ÷ its own, rounded to
+   * rateStep.
+   */
+  classXpPace: {
+    /** Each class's pace speed, kt: at least every catalogue and custom aircraft of the class (no aircraft out-paces its class). */
+    paceKtByClass: Readonly<Record<AircraftClass, number>>;
+    /** The rate is rounded to this step, 1 ÷ a whole number (0.01: the debrief shows "×1.64"). */
+    rateStep: number;
   };
   /**
    * Debrief grading (deep dive §3 "Landing grading", §17.3, §18.3, §18.6; BUILD_PLAN §4).
@@ -1134,9 +1157,16 @@ export const balance = {
     // A career's board starts at its faction's home (factions.ts). Des Moines, Iowa: a dense US Midwest network.
     devDefaultOriginCode: 'KDSM',
     tiers: {
-      // [C] spec §3 Tiers. Unlock levels (T1 L1, T2 L8) are in the unlock ladder (unlocks.ts).
+      // [C] spec §3 Tiers. Unlock levels (T1 L1, T2 L8, T3 L15, T4 L22, T5 L32) are in the unlock ladder (unlocks.ts);
+      // a tier's jobs reach the board once its minimum class is open too (§1 [C] "Tier 3 … jobs actually appear at 16
+      // because turboprops unlock then"; engine unlockedTiersAt).
       1: { payMultiplier: 1.0, minClass: 1 }, // [C]
       2: { payMultiplier: 1.5, minClass: 2 }, // [C] (spec "~1.5")
+      // M8 item 4b (user-approved 2026-12-03). Not modelled: §3 [C] "a heavy load can bump the required class; some
+      // T5 cargoes need a Heavy" (no tier bumps its class yet).
+      3: { payMultiplier: 2.5, minClass: 3 }, // [C] (spec "~2.5")
+      4: { payMultiplier: 4, minClass: 4 }, // [C] (spec "~4")
+      5: { payMultiplier: 7, minClass: 5 }, // [C] (spec "~7")
     },
     // [D] all three (BUILD_PLAN §0 "gradually widen ... using [D] balance values"): below 4 jobs the max grows
     // by 25% of itself per step, at most 4 steps (×2 at most), so an L1 board searches up to 200 nm.
@@ -1184,10 +1214,46 @@ export const balance = {
     },
     // Classes 3–6: minRunwayFt [C] spec §2. Surfaces: class 3 "grass/paved" [C] (+ 'unknown' [D] as for 1–2);
     // class 4 "most need paved" → paved + 'unknown' [D] (an aircraft's needsPaved decides); classes 5–6 paved [C].
-    3: { minRunwayFt: 3000, surfaces: ['paved', 'unpaved', 'unknown'], customPriceUsd: 360_000, customMax: { cargoKg: 1_500, cruiseKt: 320, rangeNm: 1_800 }, fleetOrdersBandNm: { minNm: 100, maxNm: 500 } },
-    4: { minRunwayFt: 4500, surfaces: ['paved', 'unknown'], customPriceUsd: 1_300_000, customMax: { cargoKg: 1_000, cruiseKt: 470, rangeNm: 2_500 }, fleetOrdersBandNm: { minNm: 200, maxNm: 800 } },
-    5: { minRunwayFt: 6500, surfaces: ['paved'], customPriceUsd: 5_800_000, customMax: { cargoKg: 12_000, cruiseKt: 500, rangeNm: 4_000 }, fleetOrdersBandNm: { minNm: 400, maxNm: 1_500 } },
-    6: { minRunwayFt: 7500, surfaces: ['paved'], customPriceUsd: 19_000_000, customMax: { cargoKg: 50_000, cruiseKt: 520, rangeNm: 8_500 }, fleetOrdersBandNm: { minNm: 500, maxNm: 2_000 } },
+    // placeholderCargoKg [D] (M8 item 4b): a round figure at or below the smallest catalogue cargo of the class
+    // (TBM 930 380 kg, HondaJet 520 kg, Citation Longitude 1,100 kg, A310 15,000 kg), so every aircraft of the class
+    // carries every job sized to it (content test). placeholderCruiseKt [D]: about the class's catalogue median;
+    // only the time grade of a run without an aircraft reads it.
+    3: {
+      minRunwayFt: 3000,
+      surfaces: ['paved', 'unpaved', 'unknown'],
+      customPriceUsd: 360_000,
+      customMax: { cargoKg: 1_500, cruiseKt: 320, rangeNm: 1_800 },
+      fleetOrdersBandNm: { minNm: 100, maxNm: 500 },
+      placeholderCargoKg: 350, // [D]
+      placeholderCruiseKt: 180, // [D]
+    },
+    4: {
+      minRunwayFt: 4500,
+      surfaces: ['paved', 'unknown'],
+      customPriceUsd: 1_300_000,
+      customMax: { cargoKg: 1_000, cruiseKt: 470, rangeNm: 2_500 },
+      fleetOrdersBandNm: { minNm: 200, maxNm: 800 },
+      placeholderCargoKg: 500, // [D]
+      placeholderCruiseKt: 410, // [D]
+    },
+    5: {
+      minRunwayFt: 6500,
+      surfaces: ['paved'],
+      customPriceUsd: 5_800_000,
+      customMax: { cargoKg: 12_000, cruiseKt: 500, rangeNm: 4_000 },
+      fleetOrdersBandNm: { minNm: 400, maxNm: 1_500 },
+      placeholderCargoKg: 1_000, // [D]
+      placeholderCruiseKt: 450, // [D]
+    },
+    6: {
+      minRunwayFt: 7500,
+      surfaces: ['paved'],
+      customPriceUsd: 19_000_000,
+      customMax: { cargoKg: 50_000, cruiseKt: 520, rangeNm: 8_500 },
+      fleetOrdersBandNm: { minNm: 500, maxNm: 2_000 },
+      placeholderCargoKg: 15_000, // [D]
+      placeholderCruiseKt: 480, // [D]
+    },
   },
   aircraft: {
     starterCatalogId: 'cessna-152', // [C] §18.3 "the Cessna 152"
@@ -1298,6 +1364,14 @@ export const balance = {
     xpPerNmBase: 0.66, // [D] balance: was 0.6
     xpPerNmGrowth: 1.05, // [D] balance: was 1.073
     xpTierStep: 0.15, // [D] §3 "XP rises only gently with tier"
+  },
+  classXpPace: {
+    // [D] M8 item 4b: each class's custom-aircraft cruise ceiling (classes[N].customMax.cruiseKt), which is at or above
+    // every catalogue aircraft of the class (content test), so no aircraft beats its class's pace. At L22 (classes 1–4,
+    // tiers 1–4 open) the rates are ×3.41 / ×2.37 / ×1.64 / ×1.00 for classes 1–4 (BALANCE_NOTES.md). The §18.6 [C]
+    // sighting "4.19× aircraft rate for turboprop" (L28) comes from the reference's own formula, which is not public.
+    paceKtByClass: { 1: 200, 2: 250, 3: 320, 4: 470, 5: 500, 6: 520 }, // [D]
+    rateStep: 0.01, // [D]
   },
   debrief: {
     landing: {
@@ -1745,7 +1819,11 @@ export const balance = {
   hits: {
     payoutUsd: { soldier: 15_000, lieutenant: 25_000, captain: 40_000, boss: 100_000 }, // [C] §7 Hits table "$15k / $25k / $40k / $100k"
     // [D] §3 "these pay a much higher XP rate": the spec's hit card earns 15.6 XP/nm where a tier-3 job on the same
-    // board earns 6.9 (≈ ×2.26), so a hit earns the board's top tier's XP for its distance × 2.25.
+    // board earns 6.9 (≈ ×2.26), so a hit earns a tier's XP for its distance × 2.25. The tier is fixed at T2 (and
+    // the class at 2) on purpose for now, even though the board's top tier is T3 from L16 and T4/T5 later (M8 item
+    // 4b). From L22 the class XP pace applies to hits like any run: it follows the aircraft flown, so a hit flown
+    // in a twin gets the twin's pace rate. Whether hits should follow the board's top tier is an open question
+    // (BALANCE_NOTES.md "M8 item 4b", open questions).
     xpTier: 2,
     xpMultiplier: 2.25,
     passengerKg: 80, // [S] §3 the hit card's "80 kg"; [D] one passenger, no cargo

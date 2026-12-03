@@ -61,6 +61,19 @@ export function formatSim(r: SimResult): string {
   out.push('Spending by band:');
   out.push(table(['Levels', ...COST_KINDS], r.bands.map((b) => [`L${b.from}-${b.to}`, ...COST_KINDS.map((k) => (b.costs[k] === 0 ? '-' : usd(b.costs[k])))])));
   out.push('');
+  out.push('Jobs flown by tier (share of the jobs in the band) and the class pace (M8 item 4b: share of jobs with a rate other than ×1, average rate):');
+  out.push(
+    table(
+      ['Levels', 'T1', 'T2', 'T3', 'T4', 'T5', 'Paced jobs', 'Avg rate'],
+      r.bands.map((b) => [
+        `L${b.from}-${b.to}`,
+        ...([1, 2, 3, 4, 5] as const).map((t) => (b.tierShare[t] > 0 ? pct(b.tierShare[t]) : '-')),
+        b.classRate.share > 0 ? pct(b.classRate.share) : '-',
+        b.classRate.share > 0 ? `×${num(b.classRate.avg, 2)}` : '-',
+      ]),
+    ),
+  );
+  out.push('');
   out.push('Crew and labs at each band end:');
   out.push(
     table(
@@ -127,6 +140,16 @@ export function formatEconomy(e: EconomyTables): string {
     table(
       ['Level', 'Tier', 'Good', 'Capital', 'Same zone, +swing', 'Best zone gap', 'Avg job pay', 'Gap ÷ job'],
       e.trade.map((t) => [`L${t.level}`, `T${t.tier}`, t.good, usd(t.capitalUsd), usd(t.swingProfitUsd), usd(t.zoneGapProfitUsd), usd(t.avgJobUsd), num(t.zoneGapProfitUsd / Math.max(1, t.avgJobUsd), 1)]),
+    ),
+  );
+  out.push('');
+  out.push(
+    'XP pace by class (M8 item 4b): the target aircraft of each open class on its best open tier, the longest leg that fits the session, XP per play hour (turnaround included) × the class pace rate from L22:',
+  );
+  out.push(
+    table(
+      ['Level', 'Class', 'Aircraft', 'Tier', 'Rate', 'Leg nm', 'XP/h', 'vs top class'],
+      e.pace.map((p) => [`L${p.level}`, String(p.cls), p.aircraft, `T${p.tier}`, `×${num(p.rate, 2)}`, num(p.nm, 0), num(p.xpPerHour, 0), num(p.vsTopClass, 2)]),
     ),
   );
   out.push('');

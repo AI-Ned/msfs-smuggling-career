@@ -50,6 +50,11 @@ export const PLAYER = {
   bufferMinUsd: 2_000,
   /** An aircraft upgrade must be at least this much faster than the fastest owned one (XP per hour is the goal). */
   upgradeMinSpeedGain: 0.15,
+  /**
+   * ...or it is the first aircraft of a class that an open board tier needs (M8 item 4b: T5 needs a Medium Jet,
+   * which is only ~9% faster than the light jet the player already flies). Otherwise the player rents for those jobs.
+   */
+  buyForOpenTiers: true,
   /** Skill of the crew the player hires (the middle of the rank's range is typical). */
   crewSkill: { 1: 45, 2: 60, 3: 75 } as const,
   /** Roles hired per rank, in order (cycled): payout roles first; lieutenants cut rent and raise sell prices. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { balance, COMMODITIES, commoditiesOfTier, commodityById, MISSIONS_TEXT, SIDEBAR_TABS } from '../src/index.js';
+import { AIRCRAFT_CATALOGUE, balance, COMMODITIES, commoditiesOfTier, commodityById, MISSIONS_TEXT, SIDEBAR_TABS } from '../src/index.js';
 
 describe('balance (mechanics spec §3/§4 [C], BUILD_PLAN §4 [D])', () => {
   it('hard-landing crash thresholds are 800 fpm and 2.5 G', () => {
@@ -75,10 +75,13 @@ describe('balance.board / classes / pay (deep dive §2, §3)', () => {
     expect([s[1], s[2], s[3], s[4], s[5]]).toEqual([...[s[1], s[2], s[3], s[4], s[5]]].sort((a, b) => a - b));
   });
 
-  it('tiers: T1 ×1.0 class 1, T2 ×1.5 class 2 [C] (unlock levels live in the ladder); starter T1 / class 1 [C]', () => {
+  it('tiers: T1 ×1.0 class 1, T2 ×1.5 class 2, T3 ×2.5 class 3, T4 ×4 class 4, T5 ×7 class 5 [C] (unlock levels live in the ladder); starter T1 / class 1 [C]', () => {
     expect(balance.board.tiers).toEqual({
       1: { payMultiplier: 1, minClass: 1 },
       2: { payMultiplier: 1.5, minClass: 2 },
+      3: { payMultiplier: 2.5, minClass: 3 },
+      4: { payMultiplier: 4, minClass: 4 },
+      5: { payMultiplier: 7, minClass: 5 },
     });
     expect(balance.board.starterTier).toBe(1);
     expect(balance.board.starterClass).toBe(1);
@@ -115,6 +118,32 @@ describe('balance.board / classes / pay (deep dive §2, §3)', () => {
   it('placeholder cruise speeds: class 1 110 kt, class 2 160 kt [D]', () => {
     expect(balance.classes[1].placeholderCruiseKt).toBe(110);
     expect(balance.classes[2].placeholderCruiseKt).toBe(160);
+  });
+
+  it('classes 3–6 (M8 item 4b): every aircraft of the class carries a full board load sized to it, and a load is at least one unit of its tier', () => {
+    for (const cls of [3, 4, 5, 6] as const) {
+      const c = balance.classes[cls];
+      expect(c.placeholderCargoKg, `class ${cls}`).toBeGreaterThan(0);
+      expect(c.placeholderCruiseKt, `class ${cls}`).toBeGreaterThan(0);
+      const fleet = AIRCRAFT_CATALOGUE.filter((a) => a.class === cls);
+      expect(fleet.length, `class ${cls}`).toBeGreaterThan(0);
+      for (const a of fleet) expect(a.cargoKg, `${a.id}`).toBeGreaterThanOrEqual(c.placeholderCargoKg * balance.board.loadFractionMax);
+    }
+    for (const tier of [3, 4, 5] as const) {
+      const cls = balance.board.tiers[tier].minClass;
+      for (const g of commoditiesOfTier(tier)) expect(g.unitKg, g.id).toBeLessThanOrEqual(balance.classes[cls].placeholderCargoKg * balance.board.loadFractionMin);
+    }
+  });
+
+  it('class XP pace (M8 item 4b) [D]: each pace speed is at least every catalogue and custom aircraft of its class, rising with the class', () => {
+    const p = balance.classXpPace;
+    for (const cls of [1, 2, 3, 4, 5, 6] as const) {
+      expect(p.paceKtByClass[cls], `class ${cls}`).toBeGreaterThanOrEqual(balance.classes[cls].customMax.cruiseKt);
+      for (const a of AIRCRAFT_CATALOGUE.filter((x) => x.class === cls)) expect(p.paceKtByClass[cls], a.id).toBeGreaterThanOrEqual(a.cruiseKt);
+      if (cls > 1) expect(p.paceKtByClass[cls]).toBeGreaterThan(p.paceKtByClass[(cls - 1) as 1 | 2 | 3 | 4 | 5]);
+    }
+    expect(p.rateStep).toBeGreaterThan(0);
+    expect(Math.abs(1 / p.rateStep - Math.round(1 / p.rateStep))).toBeLessThan(1e-9);
   });
 
   it('the placeholder home airport is a neutral field (not a faction home of the reference game)', () => {

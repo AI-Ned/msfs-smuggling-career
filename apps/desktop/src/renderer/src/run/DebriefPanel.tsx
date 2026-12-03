@@ -1,4 +1,4 @@
-import { AIRCRAFT_TEXT, balance, CONTESTED_TEXT, DIVERT_TEXT, HIT_TEXT, FAILURES_TEXT, HEAT_CALL_TEXT, LEVEL_TEXT, LOGBOOK_TEXT, MODIFIER_TEXT, REWARD_CARD_TEXT, RUN_TEXT, TERRITORY_TEXT, unlockLabelFor } from '@smuggler/content';
+import { AIRCRAFT_TEXT, balance, CONTESTED_TEXT, DIVERT_TEXT, HIT_TEXT, FAILURES_TEXT, HEAT_CALL_TEXT, LEVEL_TEXT, LOGBOOK_TEXT, MISSIONS_TEXT, MODIFIER_TEXT, REWARD_CARD_TEXT, RUN_TEXT, TERRITORY_TEXT, unlockLabelFor } from '@smuggler/content';
 import type { AircraftWear, Debrief, DebriefCardRow, DebriefLevelUp, DebriefRow, OwnedAircraftView } from '@smuggler/shared';
 import { cardName } from '../cards/RewardCardPanel';
 import { failureDebriefClearNote, failureLabel } from '../failures/FailuresSection';
@@ -39,7 +39,8 @@ export interface DebriefPanelProps {
 }
 
 /**
- * The run debrief (deep dive §18.6 rows): base, landing, fuel, time, the modifier (M3), a divert's cash row (M3), the
+ * The run debrief (deep dive §18.6 rows): base, landing, fuel, time, the modifier (M3), the class pace (M8 item 4b, from
+ * L22), a divert's cash row (M3), the
  * reward cards, the radar row and the heat call row (M3 4c/4d), total XP and cash, the owned aircraft's wear, then
  * any level-up.
  */
@@ -61,6 +62,19 @@ export function DebriefPanel({ debrief, onContinue, owned = [], factionId = null
             {debrief.rows.map((row) => (
               <DebriefRowView key={row.kind} row={row} />
             ))}
+            {debrief.classRate && (
+              // The class pace (M8 item 4b; §18.6 [C] "aircraft-class XP rate", from L22): after the grades, already in total XP.
+              <tr className="debrief-class-rate">
+                <th scope="row">{t.rows.classRate}</th>
+                <td>
+                  <span className="muted debrief-detail" title={t.detail.classRateTitle}>
+                    {t.detail.classRate(fmtMultiplier(debrief.classRate.rate), MISSIONS_TEXT.aircraftClass(debrief.classRate.aircraftClass))}
+                  </span>
+                </td>
+                <td />
+                <td>{fmtXpDelta(debrief.classRate.xp)}</td>
+              </tr>
+            )}
             {debrief.contested && (
               // Contested (M5 item 3c): after the pickup, before the divert (§3 pay chain); already in the base pay and XP.
               <tr className="debrief-contested">

@@ -103,16 +103,19 @@ describe('unlock ladder lookups', () => {
     expect(isUnlocked('tier', 'tier.9', 50)).toBe(false); // unknown id
   });
 
-  it('board tiers come from the ladder: T1 at L1, T2 at L8, and they agree with the ladder entries', () => {
+  it('board tiers come from the ladder: a tier opens at the later of its own entry and the entry of its minimum class (§1 [C] T3 jobs at L16)', () => {
     expect(unlockedTiersAt(1)).toEqual([1]);
     expect(unlockedTiersAt(7)).toEqual([1]);
     expect(unlockedTiersAt(8)).toEqual([1, 2]);
-    expect(unlockedTiersAt(50)).toEqual([1, 2]); // the M1 board only has T1/T2 data
-    for (const t of Object.keys(balance.board.tiers).map(Number)) {
+    expect(unlockedTiersAt(50)).toEqual([1, 2, 3, 4, 5]);
+    for (const t of Object.keys(balance.board.tiers).map(Number) as (1 | 2 | 3 | 4 | 5)[]) {
       const entry = UNLOCK_LADDER.find((e) => e.id === tierUnlockId(t));
+      const cls = UNLOCK_LADDER.find((e) => e.id === `class.${balance.board.tiers[t].minClass}`);
       expect(entry?.kind).toBe('tier');
-      expect(unlockedTiersAt(entry!.level - 1)).not.toContain(t);
-      expect(unlockedTiersAt(entry!.level)).toContain(t);
+      expect(cls?.kind).toBe('aircraftClass');
+      const opens = Math.max(entry!.level, cls!.level);
+      expect(unlockedTiersAt(opens - 1)).not.toContain(t);
+      expect(unlockedTiersAt(opens)).toContain(t);
     }
   });
 });

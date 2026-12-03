@@ -44,6 +44,7 @@ export type {
   CrashReport,
   Debrief,
   DebriefCardRow,
+  DebriefClassRateRow,
   DebriefLevelUp,
   DebriefRow,
   ForgivenGrade,

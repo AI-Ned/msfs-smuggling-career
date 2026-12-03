@@ -208,6 +208,17 @@ export type DebriefRow =
       xp: number;
     };
 
+/**
+ * The debrief's class pace row (M8 item 4b; deep dive §18.6 [C] "aircraft-class
+ * XP rate", from L22): the flown aircraft's class and its rate; `xp` is what
+ * the rate added (negative only for a locked class flown in the sandbox).
+ */
+export interface DebriefClassRateRow {
+  aircraftClass: 1 | 2 | 3 | 4 | 5 | 6;
+  rate: number;
+  xp: number;
+}
+
 /** A graded row a reward card forgave (DebriefCardRow forgiveGrades). */
 export interface ForgivenGrade {
   kind: 'landing' | 'fuel' | 'time';
@@ -244,7 +255,7 @@ export interface Debrief {
   baseXp: number;
   /** base, landing, fuel, time (then the modifier, M3). With the card rows' XP, the XP deltas add up to totalXp. */
   rows: DebriefRow[];
-  /** round(baseXp × (1 + landing + fuel + time + modifier)), then × (1 + the territory XP bonus, M5), then × a reward card's XP multiplier. */
+  /** round(baseXp × (1 + landing + fuel + time + modifier)), then × the class pace rate (M8 item 4b, from L22), then × (1 + the territory XP bonus, M5), then × a reward card's XP multiplier. */
   totalXp: number;
   /** The job's payout after a divert (M3), the territory bonus (M5) and reward cards (grade bonuses never change cash). */
   cashUsd: number;
@@ -265,6 +276,13 @@ export interface Debrief {
   aircraftWear: OwnedWearReport | null;
   /** The debrief's "Mechanical failure" row: failures that triggered during the run. Absent when none did. */
   mechanicalFailures?: RunFailure[];
+  /**
+   * The class pace (M8 item 4b; deep dive §3/§18.6 [C], from L22): the graded
+   * XP × the flown class's rate, after the grades and before the territory
+   * bonus; already in totalXp. Absent below the unlock, at ×1, and on every
+   * debrief saved before it.
+   */
+  classRate?: DebriefClassRateRow;
   /**
    * The divert row (M3; cash side): the run took a divert call, so the payout
    * was × the multiplier before reward cards (deep dive §3 pay chain). XP is

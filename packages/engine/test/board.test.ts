@@ -79,11 +79,17 @@ describe('boardSize / unlockedTiersAt', () => {
     expect(boardSize(2)).toBe(15);
     expect(boardSize(5)).toBe(25);
   });
-  it('T1 opens at L1 and T2 at L8', () => {
+  it('T1 opens at L1, T2 at L8, T3 at L16 (its ladder entry is L15, the turboprop L16 [C]), T4 at L22 and T5 at L32 (M8 item 4b)', () => {
     expect(unlockedTiersAt(1)).toEqual([1]);
     expect(unlockedTiersAt(7)).toEqual([1]);
     expect(unlockedTiersAt(8)).toEqual([1, 2]);
-    expect(unlockedTiersAt(49)).toEqual([1, 2]); // T3+ arrive with later milestones
+    expect(unlockedTiersAt(15)).toEqual([1, 2]);
+    expect(unlockedTiersAt(16)).toEqual([1, 2, 3]);
+    expect(unlockedTiersAt(21)).toEqual([1, 2, 3]);
+    expect(unlockedTiersAt(22)).toEqual([1, 2, 3, 4]);
+    expect(unlockedTiersAt(31)).toEqual([1, 2, 3, 4]);
+    expect(unlockedTiersAt(32)).toEqual([1, 2, 3, 4, 5]);
+    expect(unlockedTiersAt(49)).toEqual([1, 2, 3, 4, 5]);
   });
 });
 
@@ -389,5 +395,86 @@ describe('relocateDestination', () => {
       priceJob({ distanceNm: moved.distanceNm, tier: 1, cargoKg: job.cargoKg, payVariance: job.payVariance, level: 1 }),
     );
     expect(moved.id).toBe(job.id);
+  });
+});
+
+describe('generateBoard: tiers 3–5 (M8 item 4b, deep dive §3 [C] tier table)', () => {
+  // Paved 8,000 ft fields suit every class (classes 5–6 need paved, 6,500 / 7,500 ft).
+  const PAVED_8000: CandidateRunway[] = [{ lengthFt: 8000, surface: 'paved' }];
+  const LATE = spread(200, 300, 2000, { runways: PAVED_8000 });
+  const late = (level: number, over: Partial<GenerateBoardInput> = {}): GenerateBoardInput =>
+    input({ level, unlockedTiers: unlockedTiersAt(level), candidates: LATE, ...over });
+
+  it('the board size follows the open tiers: 18 at L16 (T1–T3), 22 at L22 (T1–T4), 25 at L32 (T1–T5) [C] ~25 with all five', () => {
+    expect(boardSize(unlockedTiersAt(16).length)).toBe(18);
+    expect(boardSize(unlockedTiersAt(22).length)).toBe(22);
+    expect(boardSize(unlockedTiersAt(32).length)).toBe(25);
+  });
+
+  it('at L32 every tier appears across seeds; each job needs the minimum class of its tier, cargo sized to it, priced with its [C] multiplier', () => {
+    const seen = new Set<number>();
+    for (const seed of SEEDS) {
+      const board = generateBoard(late(32, { seed: { careerId: 'tiers-345', refreshCounter: seed } }));
+      for (const j of board.jobs) {
+        seen.add(j.tier);
+        if (j.starter || j.pickup) continue;
+        const cls = balance.board.tiers[j.tier].minClass;
+        expect(j.requiredClass).toBe(cls);
+        expect(commodityById(j.commodityId)?.tier).toBe(j.tier);
+        expect(j.cargoKg).toBeLessThanOrEqual(balance.classes[cls].placeholderCargoKg);
+        expect(j.cargoKg).toBeGreaterThan(0);
+        expect(j.payoutUsd).toBe(priceJob({ distanceNm: j.distanceNm, tier: j.tier, cargoKg: j.cargoKg, payVariance: j.payVariance, level: 32 }).payoutUsd);
+      }
+    }
+    expect([...seen].sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('T3 never reaches the board before the turboprop (L16), T4 before L22 or T5 before L32', () => {
+    const maxTier = (level: number) =>
+      Math.max(...SEEDS.slice(0, 20).flatMap((seed) => generateBoard(late(level, { seed: { careerId: 'tiers-edge', refreshCounter: seed } })).jobs.map((j) => j.tier)));
+    expect(maxTier(15)).toBe(2);
+    expect(maxTier(16)).toBe(3);
+    expect(maxTier(21)).toBe(3);
+    expect(maxTier(22)).toBe(4);
+    expect(maxTier(31)).toBe(4);
+    expect(maxTier(32)).toBe(5);
+  });
+
+  it('pay scales with the tier multiplier: the same leg at T3 pays 2.5×, T4 4× and T5 7× T1', () => {
+    const args = { distanceNm: 500, cargoKg: 300, payVariance: 1, level: 32 };
+    const t1 = priceJob({ ...args, tier: 1 }).payoutUsd;
+    expect(Math.abs(priceJob({ ...args, tier: 3 }).payoutUsd - t1 * 2.5)).toBeLessThanOrEqual(3);
+    expect(Math.abs(priceJob({ ...args, tier: 4 }).payoutUsd - t1 * 4)).toBeLessThanOrEqual(4);
+    expect(Math.abs(priceJob({ ...args, tier: 5 }).payoutUsd - t1 * 7)).toBeLessThanOrEqual(7);
+  });
+
+  it('Fleet Orders for a light jet at L22: tiers 1–4 only, every job class 4, cargo sized to class 4', () => {
+    for (const seed of SEEDS.slice(0, 10)) {
+      const board = generateBoard(late(22, { fleetOrder: 4, seed: { careerId: 'orders-4', refreshCounter: seed } }));
+      expect(board.fleetOrder).toBe(4);
+      for (const j of board.jobs) {
+        expect(j.requiredClass).toBe(4);
+        expect(j.tier).toBeLessThanOrEqual(4);
+        expect(j.cargoKg).toBeLessThanOrEqual(balance.classes[4].placeholderCargoKg);
+      }
+    }
+  });
+
+  it('Fleet Orders for a heavy at L40: every job class 6, cargo up to the class 6 placeholder', () => {
+    const board = generateBoard(late(40, { fleetOrder: 6, seed: { careerId: 'orders-6', refreshCounter: 1 } }));
+    expect(board.fleetOrder).toBe(6);
+    expect(board.jobs.length).toBeGreaterThan(0);
+    for (const j of board.jobs) {
+      expect(j.requiredClass).toBe(6);
+      expect(j.cargoKg).toBeLessThanOrEqual(balance.classes[6].placeholderCargoKg);
+    }
+  });
+
+  it('below L16 the board is exactly what a T1/T2-only balance draws (the new tiers move nothing there)', () => {
+    const cfg12: BoardConfig = { ...DEFAULT_BOARD_CONFIG, board: { ...balance.board, tiers: { 1: balance.board.tiers[1], 2: balance.board.tiers[2] } as typeof balance.board.tiers } };
+    for (const seed of SEEDS.slice(0, 10)) {
+      const i = input({ level: 10, unlockedTiers: unlockedTiersAt(10), candidates: L8_CANDIDATES, seed: { careerId: 'same', refreshCounter: seed } });
+      expect(generateBoard(i)).toEqual(generateBoard(i, cfg12));
+    }
   });
 });

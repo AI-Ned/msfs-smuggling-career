@@ -6,7 +6,19 @@
  * from a SimResult.
  */
 import { balance, type AircraftClass, type Tier } from '@smuggler/content';
-import { isClassUnlocked, labBuildCostUsd, labLineLevel, labUpgradeCostUsd, labYieldOf, marketGoodsAt, priceHitJob } from '@smuggler/engine';
+import {
+  classXpRateOf,
+  distanceBand,
+  isClassUnlocked,
+  jobXp,
+  labBuildCostUsd,
+  labLineLevel,
+  labUpgradeCostUsd,
+  labYieldOf,
+  marketGoodsAt,
+  priceHitJob,
+  unlockedTiersAt,
+} from '@smuggler/engine';
 import type { LabLine, LabTier } from '@smuggler/shared';
 import { PLAYER } from './assumptions.js';
 import { labNetPerBatch, targetAircraft, type BandRow, type SimResult } from './career.js';
@@ -54,11 +66,30 @@ export interface LoanRow {
   jobsToRepay: number;
 }
 
+/**
+ * The XP pace of each open class at a level (M8 item 4b; the class pace from L22): its target aircraft (the
+ * fastest that carries every board load it may fly) on its best open tier, on the longest leg that fits the
+ * player's session (PLAYER.maxFlightHours, within the level's band), XP per play hour with the turnaround.
+ */
+export interface PaceRow {
+  level: number;
+  cls: AircraftClass;
+  aircraft: string;
+  tier: Tier;
+  /** The class pace rate (1 below L22). */
+  rate: number;
+  nm: number;
+  xpPerHour: number;
+  /** xpPerHour ÷ the fastest open class's. */
+  vsTopClass: number;
+}
+
 export interface EconomyTables {
   labs: LabRow[];
   rewards: RewardRow[];
   trade: TradeRow[];
   loans: LoanRow[];
+  pace: PaceRow[];
 }
 
 function bandAt(r: SimResult, level: number): BandRow {
@@ -163,5 +194,23 @@ export function economyTables(r: SimResult): EconomyTables {
     };
   });
 
-  return { labs, rewards, trade, loans };
+  const pace: PaceRow[] = [];
+  for (const level of [16, 21, 22, 26, 30, 32, 36, 40, 45]) {
+    const rows: Omit<PaceRow, 'vsTopClass'>[] = [];
+    for (const cls of ([1, 2, 3, 4, 5, 6] as const).filter((c) => isClassUnlocked(c, level))) {
+      const a = targetAircraft(cls);
+      const tiers = unlockedTiersAt(level).filter((t) => balance.board.tiers[t].minClass <= cls);
+      if (!a || tiers.length === 0) continue;
+      const tier = Math.max(...tiers) as Tier;
+      const overheadH = balance.debrief.time.overheadSec / 3600;
+      const nm = Math.min((PLAYER.maxFlightHours - overheadH) * a.cruiseKt, distanceBand(level).maxNm, a.rangeNm);
+      const rate = classXpRateOf(cls, level) ?? 1;
+      const xp = jobXp({ distanceNm: nm, tier, level }) * rate;
+      rows.push({ level, cls, aircraft: a.name, tier, rate, nm, xpPerHour: xp / (nm / a.cruiseKt + overheadH + PLAYER.turnaroundHours) });
+    }
+    const top = rows[rows.length - 1]?.xpPerHour ?? 0;
+    for (const r of rows) pace.push({ ...r, vsTopClass: top > 0 ? r.xpPerHour / top : 0 });
+  }
+
+  return { labs, rewards, trade, loans, pace };
 }

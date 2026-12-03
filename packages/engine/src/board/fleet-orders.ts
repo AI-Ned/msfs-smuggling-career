@@ -6,9 +6,10 @@
  * Rules:
  * - The options are ANY plus every aircraft class 1–6. A class is selectable
  *   when it is unlocked at the level AND the board generates jobs for it (a
- *   "board class": a board tier's minimum class or the starter class; 1 and 2
- *   in M2). A locked class is blocked as `locked` (with its unlock level),
- *   an unlocked class the board has no jobs for yet as `notOnBoard`.
+ *   "board class": one whose balance carries the board's load placeholder;
+ *   1 and 2 in M2, every class 1–6 since M8 item 4b). A locked class is
+ *   blocked as `locked` (with its unlock level), an unlocked class the board
+ *   has no jobs for as `notOnBoard`.
  * - An order that is not selectable (a stored value from another build, a
  *   bad IPC value) resolves to ANY; the caller logs it.
  * - Ocean crossings (an M3 system) may only appear under the classes in
@@ -25,11 +26,16 @@ const ALL_CLASSES: readonly JobClass[] = [1, 2, 3, 4, 5, 6];
 /** The orders the board actually draws under: ANY, or a board class. */
 export type BoardFleetOrder = 'any' | BoardClass;
 
-/** The classes the board generates jobs for: every board tier's minimum class and the starter class, ascending. */
+/**
+ * The classes the board generates jobs for, ascending: every class whose
+ * balance carries the board's load placeholder (placeholderCargoKg > 0), so
+ * a job under its orders can be sized to it. Every class 1–6 since M8 item
+ * 4b: classes 3–5 are tiers 3–5's minimum classes, and class 6 (Heavy) flies
+ * every open tier under its own orders (deep dive §3 [C] "Fleet Orders: pick
+ * one unlocked class or ANY").
+ */
 export function boardClassesOf(cfg: BoardConfig = DEFAULT_BOARD_CONFIG): BoardClass[] {
-  const set = new Set<BoardClass>([cfg.board.starterClass]);
-  for (const tier of Object.values(cfg.board.tiers)) set.add(tier.minClass);
-  return [...set].sort((a, b) => a - b);
+  return ALL_CLASSES.filter((c) => (cfg.classes[c]?.placeholderCargoKg ?? 0) > 0);
 }
 
 function isBoardClass(cls: number, cfg: BoardConfig): cls is BoardClass {

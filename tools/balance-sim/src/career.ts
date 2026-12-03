@@ -14,7 +14,8 @@
  * world.ts), the player's pick (one of the best jobs by XP per hour that an
  * owned or rentable aircraft can fly), the flight's hours, the pay chain
  * (divert → territory → crew bonus → cards → spotted → wages, as run.ts),
- * the XP chain (grades → territory → card → spotted), the payout waterfall
+ * the XP chain (grades → class pace from L22 → territory → card → spotted),
+ * the payout waterfall
  * (crash debt, 25% to the loan), wear and repairs on the owned aircraft, a
  * share of crashes, the reward card pick, then purchases (aircraft with the
  * loan, crew, labs). Passive income (labs, turf-war wins) accrues by real
@@ -27,10 +28,12 @@ import {
   type AircraftClass,
   type CatalogAircraft,
   type HitRank,
+  type Tier,
 } from '@smuggler/content';
 import {
   airframeWearOfFlight,
   applyCardCash,
+  applyClassXpRate,
   applyCrashPenalty,
   applyPayout,
   applyTerritoryBonus,
@@ -39,6 +42,7 @@ import {
   boardSearchOf,
   cashAfterCrewBonus,
   cashAfterCrewWages,
+  classXpRateOf,
   crashPenaltyUsd,
   crashWear,
   crewCrashReduction,
@@ -126,6 +130,10 @@ export interface BandRow {
   fleetEnd: string;
   /** Average job flown in the band. */
   avgJob: { nm: number; payoutUsd: number; xp: number; hours: number };
+  /** Share of the band's board jobs flown at each tier (hits count at their XP tier). */
+  tierShare: Record<Tier, number>;
+  /** Share of the band's jobs that earned a class pace rate other than ×1, and their average rate (1 when none). */
+  classRate: { share: number; avg: number };
   income: Record<IncomeSource, number>;
   costs: Record<CostKind, number>;
   /** The cheapest aircraft of the next class still locked at the band's end, and how the cash on hand compares. */
@@ -203,6 +211,8 @@ const SPECIAL_OPS: readonly { n: 1 | 2 | 3; unlockId: string; reward: { cashUsd:
 const MAX_JOBS = 20_000;
 const CANDIDATES_PER_BOARD = 320;
 
+const TIERS: readonly Tier[] = [1, 2, 3, 4, 5];
+const emptyTiers = (): Record<Tier, number> => ({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 });
 const emptyIncome = (): Record<IncomeSource, number> => Object.fromEntries(INCOME_SOURCES.map((k) => [k, 0])) as Record<IncomeSource, number>;
 const emptyCosts = (): Record<CostKind, number> => Object.fromEntries(COST_KINDS.map((k) => [k, 0])) as Record<CostKind, number>;
 
@@ -319,7 +329,7 @@ export function simulateCareer(seedTag = 'default'): SimResult {
   const levelRows = new Map<number, LevelRow>();
   const bandIncome = new Map<number, Record<IncomeSource, number>>();
   const bandCosts = new Map<number, Record<CostKind, number>>();
-  const bandJobs = new Map<number, { nm: number; payoutUsd: number; xp: number; hours: number; n: number }>();
+  const bandJobs = new Map<number, { nm: number; payoutUsd: number; xp: number; hours: number; n: number; tiers: Record<Tier, number>; rated: number; rateSum: number }>();
   const bandEnd = new Map<number, { cumPlayH: number; realH: number; s: SimState }>();
   const classOwnedAt = new Map<AircraftClass, number>([[starter.class, 1]]);
   const cashAtUnlock = new Map<AircraftClass, number>();
@@ -567,13 +577,19 @@ export function simulateCareer(seedTag = 'default'): SimResult {
   /** Purchases after a job: an aircraft upgrade (with the loan if needed), crew to fill open slots, labs. */
   const shop = (): void => {
     const buffer = bufferUsd(s);
-    // 1. Aircraft: the target of the highest open class, if clearly faster than what the player flies.
+    // 1. Aircraft: the target of the highest open class, if clearly faster than what the player flies, or (M8 item 4b)
+    // if it is the first the fleet would have of a class an open board tier needs (PLAYER.buyForOpenTiers).
     const fastest = fastestOwned(s);
+    const fleetClass = Math.max(0, ...s.fleet.map((p) => p.entry.class));
+    const tierClass = PLAYER.buyForOpenTiers ? Math.max(0, ...unlockedTiersAt(s.level).map((t) => balance.board.tiers[t].minClass)) : 0;
     const want = [...CLASSES]
       .reverse()
       .filter((c) => isClassUnlocked(c, s.level))
       .map((c) => targetAircraft(c))
-      .find((a): a is CatalogAircraft => a !== null && (!fastest || a.cruiseKt >= fastest.entry.cruiseKt * (1 + PLAYER.upgradeMinSpeedGain)));
+      .find(
+        (a): a is CatalogAircraft =>
+          a !== null && (!fastest || a.cruiseKt >= fastest.entry.cruiseKt * (1 + PLAYER.upgradeMinSpeedGain) || (a.class > fleetClass && a.class <= tierClass)),
+      );
     if (want) {
       const resale = s.fleet.filter((p) => p.entry.cruiseKt < want.cruiseKt).reduce((sum, p) => sum + resaleValueUsd(p.entry, p.condition), 0);
       const short = want.priceUsd + buffer - (s.money.cashUsd - s.money.crashDebtUsd + resale);
@@ -702,7 +718,8 @@ export function simulateCareer(seedTag = 'default'): SimResult {
       })
       .filter((o) => o !== null)
       .map((o) => ({ ...o, ...flightHours(o.job, o.entry) }))
-      .map((o) => ({ ...o, score: o.job.xp / (o.flightH + PLAYER.turnaroundHours) }))
+      // XP per hour as the player reads it: the board's XP × the class pace of the aircraft flown (from L22).
+      .map((o) => ({ ...o, score: (o.job.xp * (classXpRateOf(o.entry.class, s.level) ?? 1)) / (o.flightH + PLAYER.turnaroundHours) }))
       .sort((a, b) => b.score - a.score);
     const fits = options.filter((o) => o.flightH <= PLAYER.maxFlightHours);
     const shortest = [...options].sort((a, b) => a.flightH - b.flightH).slice(0, 1);
@@ -771,8 +788,10 @@ export function simulateCareer(seedTag = 'default'): SimResult {
     income('crew', crewBonus.cashUsd - turf - wages.wageUsd);
     income('cards', carded - crewBonus.cashUsd);
 
-    // ---- the XP chain: grades → territory → card → spotted.
+    // ---- the XP chain: grades → class pace (from L22, the aircraft flown) → territory → card → spotted.
     let xp = gradedXp(job.xp, job.modifier?.xpBonus ?? null, rng);
+    const paced = applyClassXpRate(xp, choice.entry.class, s.level);
+    xp = paced.totalXp;
     xp = applyTerritoryBonus(0, xp, territory).totalXp;
     if (s.pendingXpMult) {
       xp = Math.round(xp * balance.rewardCards.xpMultiplier);
@@ -787,7 +806,12 @@ export function simulateCareer(seedTag = 'default'): SimResult {
     }
 
     // Bookkeeping for the report and the player's next choices.
-    const bj = bandJobs.get(bandOf(startLevel)) ?? { nm: 0, payoutUsd: 0, xp: 0, hours: 0, n: 0 };
+    const bj = bandJobs.get(bandOf(startLevel)) ?? { nm: 0, payoutUsd: 0, xp: 0, hours: 0, n: 0, tiers: emptyTiers(), rated: 0, rateSum: 0 };
+    bj.tiers[job.tier] += 1;
+    if (paced.row) {
+      bj.rated += 1;
+      bj.rateSum += paced.row.rate;
+    }
     bj.nm += choice.nm;
     bj.payoutUsd += wages.cashUsd;
     bj.xp += xp;
@@ -829,6 +853,8 @@ export function simulateCareer(seedTag = 'default'): SimResult {
       debtEndUsd: Math.round(es.money.crashDebtUsd),
       fleetEnd: es.fleet.map((p) => p.entry.name).join(', '),
       avgJob: j && j.n > 0 ? { nm: j.nm / j.n, payoutUsd: j.payoutUsd / j.n, xp: j.xp / j.n, hours: j.hours / j.n } : { nm: 0, payoutUsd: 0, xp: 0, hours: 0 },
+      tierShare: Object.fromEntries(TIERS.map((t) => [t, j && j.n > 0 ? j.tiers[t] / j.n : 0])) as Record<Tier, number>,
+      classRate: j && j.rated > 0 ? { share: j.rated / j.n, avg: j.rateSum / j.rated } : { share: 0, avg: 1 },
       income: bandIncome.get(i) ?? emptyIncome(),
       costs: bandCosts.get(i) ?? emptyCosts(),
       nextClass: nextLocked && next ? { cls: nextLocked, unlockLevel: classUnlockLevel(nextLocked), name: next.name, priceUsd: next.priceUsd, cashShare: es.money.cashUsd / next.priceUsd } : null,
@@ -906,6 +932,8 @@ export function simulateCareers(n: number): SimResult {
       loanEndUsd: avg((x) => x.loanEndUsd),
       debtEndUsd: avg((x) => x.debtEndUsd),
       avgJob: { nm: avg((x) => x.avgJob.nm), payoutUsd: avg((x) => x.avgJob.payoutUsd), xp: avg((x) => x.avgJob.xp), hours: avg((x) => x.avgJob.hours) },
+      tierShare: Object.fromEntries(TIERS.map((t) => [t, avg((x) => x.tierShare[t])])) as Record<Tier, number>,
+      classRate: { share: avg((x) => x.classRate.share), avg: avg((x) => x.classRate.avg) },
       income: Object.fromEntries(INCOME_SOURCES.map((k) => [k, avg((x) => x.income[k])])) as Record<IncomeSource, number>,
       costs: Object.fromEntries(COST_KINDS.map((k) => [k, avg((x) => x.costs[k])])) as Record<CostKind, number>,
       nextClass: b.nextClass ? { ...b.nextClass, cashShare: avg((x) => x.nextClass?.cashShare ?? 0) } : null,

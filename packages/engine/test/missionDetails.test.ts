@@ -95,17 +95,22 @@ describe('missionDetailsOf', () => {
     expect(details(run(job(), flown('cessna-152', false))).aircraft?.rented).toBe(true);
   });
 
-  it('an unknown class-4 aircraft: no aircraft, null fuel and benchmark, unknown checks', () => {
+  it('an unknown class-4 aircraft: no aircraft, fuel and benchmark from the class placeholders (M8 item 4b), unknown checks', () => {
     const d = details(run(job({ requiredClass: 4, tier: 4, distanceNm: 400 }), flown('no-such-jet')));
     expect(d.aircraft).toBeNull();
+    const burn = { distanceNm: 400, aircraftClass: 4, catalogEntry: null } as const;
+    const expected = expectedBurnKg(burn);
+    expect(expected).not.toBeNull();
     expect(d.fuel).toEqual({
-      expectedBurnKg: null,
-      recommendedKg: null,
-      flowKgPerHour: null,
+      expectedBurnKg: expected,
+      recommendedKg: recommendedFuelKg(burn),
+      flowKgPerHour: fuelFlowKgPerHour(burn),
       reserveMinutes: balance.debrief.fuel.reserveMinutes,
       contingencyFraction: balance.debrief.fuel.contingencyFraction,
     });
-    expect(d.timing).toEqual({ deadlineAtMs: null, benchmarkSec: null, slowAboveSec: null });
+    const benchmark = timeBenchmarkSec(400, 4);
+    expect(benchmark).toBeCloseTo((400 / balance.classes[4].placeholderCruiseKt) * 3600 + balance.debrief.time.overheadSec, 9);
+    expect(d.timing).toEqual({ deadlineAtMs: null, benchmarkSec: benchmark, slowAboveSec: benchmark! * balance.debrief.time.slowAboveFactor });
     expect(req(d.requirements, 'aircraftClass')?.met).toBeNull();
     expect(req(d.requirements, 'cargoCapacity')).toEqual({ kind: 'cargoCapacity', cargoKg: 60, capacityKg: null, met: null });
     expect(req(d.requirements, 'range')).toEqual({ kind: 'range', distanceNm: 400, rangeNm: null, fuelStopNeeded: null });

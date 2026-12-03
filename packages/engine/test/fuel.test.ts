@@ -105,8 +105,8 @@ describe('expectedBurnKg: flow × (distance / cruise + overhead), floored', () =
   it('unknown aircraft: the job class flow and placeholder cruise (class 1 110 kt, class 2 160 kt)', () => {
     expect(expectedBurnKg({ distanceNm: 110, aircraftClass: 1, catalogEntry: null })).toBeCloseTo(22 * (1 + HOUR_OVERHEAD), 9);
     expect(expectedBurnKg({ distanceNm: 160, aircraftClass: 2, catalogEntry: null })).toBeCloseTo(70, 9);
-    // Classes 3–6 carry no placeholder cruise (as timeBenchmarkSec): no baseline.
-    expect(expectedBurnKg({ distanceNm: 100, aircraftClass: 3, catalogEntry: null })).toBeNull();
+    // Classes 3–6 carry a placeholder cruise too since M8 item 4b; an unknown class has none: no baseline.
+    expect(expectedBurnKg({ distanceNm: 100, aircraftClass: 3, catalogEntry: null })).not.toBeNull();
     expect(expectedBurnKg({ distanceNm: 100, aircraftClass: 9, catalogEntry: null })).toBeNull();
   });
 
@@ -127,7 +127,7 @@ describe('recommendedFuelKg: expected × (1 + contingency) + reserve minutes of 
     expect(recommendedFuelKg({ distanceNm: 106, aircraftClass: 1, catalogEntry: entry('cessna-152') })).toBeCloseTo(exp * 1.1 + 0.75 * 16, 9);
   });
   it('no baseline → null', () => {
-    expect(recommendedFuelKg({ distanceNm: 100, aircraftClass: 4, catalogEntry: null })).toBeNull();
+    expect(recommendedFuelKg({ distanceNm: 100, aircraftClass: 9, catalogEntry: null })).toBeNull();
   });
 });
 

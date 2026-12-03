@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   boardClassesOf,
   boardSearchOf,
+  DEFAULT_BOARD_CONFIG,
   fleetOrderOptions,
   fleetOrdersBand,
   generateBoard,
@@ -50,6 +51,9 @@ function spread(count: number, fromNm: number, toNm: number, opts: Partial<Desti
 }
 
 const DENSE = spread(120, 10, 400);
+
+/** A board config whose class 3 has no board data (placeholder load 0): class 3 is then "not on the board". */
+const NO_CLASS_3 = { ...DEFAULT_BOARD_CONFIG, classes: { ...balance.classes, 3: { ...balance.classes[3], placeholderCargoKg: 0 } } };
 
 function input(over: Partial<GenerateBoardInput> = {}): GenerateBoardInput {
   return {
@@ -160,16 +164,17 @@ describe('Fleet Orders: ANY and fallbacks', () => {
     expect(generateBoard(input({ level: 8, unlockedTiers: [1, 2], fleetOrder: 'any' }))).toEqual(plain);
   });
 
-  it('a locked class (class 2 at L7) or one not on the board yet (class 3 at L16) draws as ANY', () => {
+  it('a locked class (class 2 at L7) or one not on the board (a class without board data) draws as ANY', () => {
     const locked = generateBoard(input({ level: 7, fleetOrder: 2 }));
     expect(locked.fleetOrder).toBe('any');
     expect(locked.jobs[0]?.starter).toBe(true);
-    const later = generateBoard(input({ level: 16, unlockedTiers: [1, 2], fleetOrder: 3 }));
+    const later = generateBoard(input({ level: 16, unlockedTiers: [1, 2], fleetOrder: 3 }), NO_CLASS_3);
     expect(later.fleetOrder).toBe('any');
     expect(later.jobs[0]?.starter).toBe(true);
     expect(resolveFleetOrder(2, 7)).toEqual({ order: 'any', fellBackBecause: 'locked' });
     expect(resolveFleetOrder(2, 8)).toEqual({ order: 2, fellBackBecause: null });
-    expect(resolveFleetOrder(3, 16)).toEqual({ order: 'any', fellBackBecause: 'notOnBoard' });
+    expect(resolveFleetOrder(3, 16, NO_CLASS_3)).toEqual({ order: 'any', fellBackBecause: 'notOnBoard' });
+    expect(resolveFleetOrder(3, 16)).toEqual({ order: 3, fellBackBecause: null });
     expect(resolveFleetOrder(6, 1)).toEqual({ order: 'any', fellBackBecause: 'locked' });
     expect(resolveFleetOrder(7 as never, 50)).toEqual({ order: 'any', fellBackBecause: 'invalid' });
   });
@@ -183,8 +188,9 @@ describe('Fleet Orders: ANY and fallbacks', () => {
 });
 
 describe('Fleet Orders: the options', () => {
-  it('the board classes are 1 and 2 in M2', () => {
-    expect(boardClassesOf()).toEqual([1, 2]);
+  it('the board classes are every class 1–6 since M8 item 4b (1 and 2 in M2); a class without board data is not one', () => {
+    expect(boardClassesOf()).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(boardClassesOf(NO_CLASS_3)).toEqual([1, 2, 4, 5, 6]);
   });
 
   it('at L1: ANY and class 1 selectable; 2–6 locked with their unlock levels', () => {
@@ -200,15 +206,17 @@ describe('Fleet Orders: the options', () => {
     ]);
   });
 
-  it('at L16: class 2 selectable; class 3 unlocked but not on the board yet; 4–6 locked', () => {
+  it('at L16: classes 1–3 selectable; 4–6 locked; without class 3 board data class 3 is "not on the board"', () => {
     const opts = fleetOrderOptions(16);
-    expect(opts.filter((o) => o.selectable).map((o) => o.value)).toEqual(['any', 1, 2]);
-    expect(opts.find((o) => o.value === 3)).toEqual({ value: 3, selectable: false, blockedBy: 'notOnBoard', unlockLevel: 16 });
+    expect(opts.filter((o) => o.selectable).map((o) => o.value)).toEqual(['any', 1, 2, 3]);
+    expect(opts.find((o) => o.value === 3)).toEqual({ value: 3, selectable: true, blockedBy: null, unlockLevel: 16 });
     expect(opts.find((o) => o.value === 4)?.blockedBy).toBe('locked');
+    expect(fleetOrderOptions(16, NO_CLASS_3).find((o) => o.value === 3)).toEqual({ value: 3, selectable: false, blockedBy: 'notOnBoard', unlockLevel: 16 });
   });
 
-  it('at L50 classes 3–6 are all "not on the board yet"', () => {
-    expect(fleetOrderOptions(50).slice(3).map((o) => o.blockedBy)).toEqual(['notOnBoard', 'notOnBoard', 'notOnBoard', 'notOnBoard']);
+  it('at L50 every class 1–6 is selectable (M8 item 4b)', () => {
+    expect(fleetOrderOptions(50).map((o) => o.selectable)).toEqual([true, true, true, true, true, true, true]);
+    expect(fleetOrderOptions(50).slice(1).map((o) => o.blockedBy)).toEqual([null, null, null, null, null, null]);
   });
 });
 

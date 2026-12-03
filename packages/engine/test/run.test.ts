@@ -97,7 +97,8 @@ describe('gradeTime (BUILD_PLAN §4, deep dive §17.3 [C])', () => {
   it('benchmark = d / cruise × 3600 + 600 s: class 1 at 110 kt, class 2 at 160 kt', () => {
     expect(timeBenchmarkSec(110, 1)).toBe(3600 + 600);
     expect(timeBenchmarkSec(160, 2)).toBe(3600 + 600);
-    expect(timeBenchmarkSec(100, 3)).toBeNull(); // classes 3–6 have no placeholder cruise (the board only generates classes 1–2)
+    expect(timeBenchmarkSec(180, 3)).toBe(3600 + 600); // classes 3–6 carry a placeholder cruise since M8 item 4b (class 3: 180 kt)
+    expect(timeBenchmarkSec(100, 9)).toBeNull(); // an unknown class has none
   });
 
   it('≤ benchmark EFFICIENT +10%, ≤ 1.3× NORMAL, > 1.3× SLOW −10%', () => {

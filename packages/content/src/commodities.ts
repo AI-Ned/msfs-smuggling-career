@@ -9,7 +9,8 @@
  * the spec's "~9–10 per tier"). Tiers 1–2 are the M1 board's lists, kept in
  * their M1 order with no good added (the board draws a good by its index in
  * the tier, so a change would reshuffle every seeded board); tiers 3–5 are
- * new in M4 and feed only the markets until the board generates those tiers.
+ * new in M4 and also feed the board since M8 item 4b (same rule: keep their
+ * order).
  *
  * Per good, all [D] (the spec names goods, not numbers):
  * - `unitKg`, `basePriceUsd`: a unit's weight and its price before the zone
@@ -23,8 +24,8 @@
  * - `zoneBias`: the price zones (markets.ts) whose fields stock it more often
  *   (balance.markets.zoneBiasWeight). Empty = no bias.
  *
- * The board doesn't read `unlockLevel` yet: its tier 1–2 jobs still draw
- * from the whole tier, as in M1.
+ * The board doesn't read `unlockLevel`: its jobs draw from the whole tier,
+ * as in M1.
  */
 import type { Tier } from './balance.js';
 import type { PriceZoneId } from './markets.js';

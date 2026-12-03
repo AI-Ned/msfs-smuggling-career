@@ -335,7 +335,7 @@ export const RUN_TEXT = {
     label: 'Run debrief',
     heading: 'DEBRIEF',
     route: (originCode: string, destinationCode: string) => `${originCode} → ${destinationCode}`,
-    rows: { base: 'Base XP', landing: 'Landing', time: 'Time', fuel: 'Fuel', modifier: 'Modifier' },
+    rows: { base: 'Base XP', landing: 'Landing', time: 'Time', fuel: 'Fuel', modifier: 'Modifier', classRate: 'Class pace' },
     total: 'Total XP',
     cash: 'Cash',
     /** Payout waterfall rows, shown when part of the payout paid off crash debt (deep dive §4). */
@@ -372,6 +372,12 @@ export const RUN_TEXT = {
       modifierPassed: (name: string) => `${name}`,
       modifierMissed: (name: string, reason: string, offered: string) => `${name} · missed: ${reason} (offered ${offered})`,
       roughShare: (share: string) => `rough weather ${share} of airborne time`,
+      /**
+       * The class pace row (M8 item 4b; deep dive §3/§18.6 [C], from L22): "×1.64 for Class 3 · Turboprop".
+       * Every class levels at the pace of the fastest open class on its best job.
+       */
+      classRate: (times: string, aircraftClass: string) => `${times} XP for ${aircraftClass}`,
+      classRateTitle: 'From level 22 every aircraft class levels at the same pace: slower classes earn more XP per job.',
     },
     /**
      * The fuel row's "?" tooltip: the stated baseline (deep dive §3). The

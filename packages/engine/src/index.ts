@@ -143,6 +143,14 @@ export {
   type GradingConfig,
 } from './run/grading.js';
 export {
+  applyClassXpRate,
+  classPaceOf,
+  classXpPaceUnlocked,
+  classXpRateOf,
+  DEFAULT_CLASS_PACE_CONFIG,
+  type ClassPaceConfig,
+} from './run/class-pace.js';
+export {
   DEFAULT_MISSION_DETAILS_CONFIG,
   missionDetailsOf,
   type MissionContext,

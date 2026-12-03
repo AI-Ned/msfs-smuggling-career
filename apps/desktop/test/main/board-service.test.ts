@@ -271,8 +271,10 @@ describe('BoardService: MSFS validation', () => {
   });
 
   it('a pickup job (L22, M3 task 3a): its pickup is checked with MSFS too, and one MSFS lacks redraws the board without it', async () => {
-    // The fixture's fields lie within 100 nm: keep the L1 band at L22 so the pickup has fields to use.
-    const cfg: BoardConfig = { ...CFG, board: { ...CFG.board, minPerLevelNm: 0, maxPerLevelNm: 0 } };
+    // The fixture's fields lie within 100 nm: keep the L1 band at L22 so the pickup has fields to use. Only tiers 1–2
+    // (the board before M8 item 4b): a 22-job T1–T4 board would take every fixture field before the pickup slot.
+    const tiers12 = { 1: CFG.board.tiers[1], 2: CFG.board.tiers[2] } as BoardConfig['board']['tiers'];
+    const cfg: BoardConfig = { ...CFG, board: { ...CFG.board, minPerLevelNm: 0, maxPerLevelNm: 0, tiers: tiers12 } };
     const make = (sim: AirportLookup) => {
       const pushes: BoardState[] = [];
       const service = new BoardService({ queries, validator: new DestinationValidator(sim), onUpdate: (st) => pushes.push(st), getLevel: () => 22, cfg });
@@ -754,7 +756,8 @@ describe('hit offers (M5 item 4): the open contracts come from getHitTargets', (
   // contract once a field may take two jobs.
   const ROOMY: BoardConfig = {
     ...CFG,
-    board: { ...CFG.board, maxJobsPerDestination: 2, sizeByUnlockedTiers: { ...CFG.board.sizeByUnlockedTiers, 2: 2 } },
+    // L20 has three tiers open since M8 item 4b (T3 from L16): size 2 for both counts keeps the two-job board.
+    board: { ...CFG.board, maxJobsPerDestination: 2, sizeByUnlockedTiers: { ...CFG.board.sizeByUnlockedTiers, 2: 2, 3: 2 } },
   };
   const TARGET: BoardHitTarget = { rivalId: 'rival.copperhead', rivalName: 'The Copperhead Union', rank: 'soldier', targetName: 'Dale Pruett', effect: hitEffectOf('soldier'), heldCodes: ['ZZD1'] };
   function hitSetup(level: number, targets: BoardHitTarget[], throwing = false) {

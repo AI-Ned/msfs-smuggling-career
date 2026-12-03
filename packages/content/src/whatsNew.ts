@@ -15,6 +15,20 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
+  // Proposed notes for the next version (M8 item 4b). The modal only shows notes up to the running app version
+  // (versionsToShow), so this entry stays hidden until apps/desktop is bumped to 0.0.3.
+  {
+    version: '0.0.3',
+    title: 'Bigger jobs',
+    items: [
+      'Online services now use the hosted server by default (still off until you turn them on). If you had the old local server address, turn online on again in Settings.',
+      'Map: a new AIRSPACE layer (openAIP data, off by default; not for navigation).',
+      'EFB tablet: the tab buttons are no longer cut in half on the Cards and Mission views.',
+      'Tier 3, 4 and 5 jobs are on the board: from level 16 with a turboprop, level 22 with a light jet and level 32 with a medium jet. They pay 2.5, 4 and 7 times a tier 1 job.',
+      'From level 22 every aircraft class levels at the same pace: slower classes earn more XP per job, shown as "Class pace" in the debrief.',
+      'Fleet Orders now cover every aircraft class you have unlocked, up to the heavies.',
+    ],
+  },
   {
     version: '0.0.2',
     title: 'Signed updates',

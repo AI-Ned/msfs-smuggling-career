@@ -11,7 +11,6 @@ export {
   type DistanceFilterBucket,
   type FailureProfile,
   type FailureProfileId,
-  type LaterClass,
   type LoanTierBalance,
   type RewardCardRarity,
   type RunwaySurface,
@@ -99,6 +98,7 @@ export {
   type LevelTitleBand,
 } from './levels.js';
 export {
+  CLASS_XP_PACE_UNLOCK_ID,
   tierUnlockId,
   UNLOCK_LADDER,
   unlockById,

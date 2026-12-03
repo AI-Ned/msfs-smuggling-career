@@ -5,9 +5,11 @@
  * comes from the seeded RNG in @smuggler/shared, numbers from balance.
  *
  * Classes: a job's required class is its tier's minimum class (T1 → class 1,
- * T2 → class 2), or the ordered class under Fleet Orders; its cargo is sized
- * to that class's placeholder capacity; and its destination must have a
- * runway the class can use.
+ * T2 → class 2, and since M8 item 4b T3 → 3, T4 → 4, T5 → 5), or the ordered
+ * class under Fleet Orders; its cargo is sized to that class's placeholder
+ * capacity; and its destination must have a runway the class can use. The
+ * open tiers come from the host (rules.ts unlockedTiersAt, or the sandbox's
+ * boardTiersAt).
  *
  * Determinism: the board seed is hashSeed(careerId, 'board', originIdent,
  * refreshCounter). Each slot draws from its own stream,

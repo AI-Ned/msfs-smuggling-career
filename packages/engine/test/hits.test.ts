@@ -187,7 +187,8 @@ describe('hit offers on the board', () => {
         ['ZORG-4-h1-ZE10', 'ZE10', HARBOUR, 'soldier'],
       ],
       [
-        ['ZORG-5-h0-ZN05', 'ZN05', COPPER, 'soldier'],
+        // M8 item 4b: T3 joins the L20 board, so the usual jobs (drawn first) take other fields; this offer moved ZN05 → ZN06.
+        ['ZORG-5-h0-ZN06', 'ZN06', COPPER, 'soldier'],
         ['ZORG-5-h1-ZE10', 'ZE10', HARBOUR, 'soldier'],
       ],
       [

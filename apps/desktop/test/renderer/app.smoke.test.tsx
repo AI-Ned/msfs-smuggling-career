@@ -397,6 +397,18 @@ describe('Debrief panel (render smoke test)', () => {
     expect(html).toContain('$640');
     expect(html).toContain(t.detail.vs('45 fpm'));
     expect(html).toContain(t.detail.time('30 min', '40 min'));
+    // No class pace row below L22 (M8 item 4b): the debrief has no classRate.
+    expect(html).not.toContain(t.rows.classRate);
+  });
+
+  it('the class pace row (M8 item 4b, from L22): rate and class from content, the XP it added', () => {
+    const t = RUN_TEXT.debrief;
+    const html = renderToString(<DebriefPanel debrief={{ ...DEBRIEF, totalXp: 67, classRate: { aircraftClass: 3, rate: 1.64, xp: 26 } }} />);
+    expect(html).toContain(t.rows.classRate);
+    expect(html).toContain(t.detail.classRate(`${RUN_TEXT.units.multiplier}1.64`, MISSIONS_TEXT.aircraftClass(3)));
+    expect(html).toContain('+26 XP');
+    expect(html).not.toContain('undefined');
+    expect(html).not.toContain('NaN');
   });
 });
 

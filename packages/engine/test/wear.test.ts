@@ -387,7 +387,8 @@ describe('time benchmark from the aircraft catalogue cruise', () => {
     expect(timeBenchmarkSec(55, 1, DEFAULT_RUN_CONFIG, 106)).toBeCloseTo((55 / 106) * 3600 + overhead, 9);
     expect(timeBenchmarkSec(55, 1, DEFAULT_RUN_CONFIG)).toBeCloseTo((55 / balance.classes[1].placeholderCruiseKt) * 3600 + overhead, 9);
     expect(timeBenchmarkSec(55, 3, DEFAULT_RUN_CONFIG, 250)).toBeCloseTo((55 / 250) * 3600 + overhead, 9);
-    expect(timeBenchmarkSec(55, 3, DEFAULT_RUN_CONFIG)).toBeNull();
+    expect(timeBenchmarkSec(55, 3, DEFAULT_RUN_CONFIG)).toBeCloseTo((55 / balance.classes[3].placeholderCruiseKt) * 3600 + overhead, 9);
+    expect(timeBenchmarkSec(55, 9, DEFAULT_RUN_CONFIG)).toBeNull();
   });
 
   it('a completed run grades time against its aircraft (C152 106 kt); a run without an aircraft against the class', () => {

@@ -106,6 +106,9 @@ export function tierUnlockId(tier: number): string {
   return `tier.${tier}`;
 }
 
+/** The ladder id of the class-independent XP pace (deep dive §3/§18.6 [C], L22; engine run/class-pace.ts). */
+export const CLASS_XP_PACE_UNLOCK_ID = 'feature.classXpPace' satisfies UnlockId;
+
 /** The ladder entry with this id, or undefined. */
 export function unlockById(id: string): UnlockEntry | undefined {
   return (UNLOCK_LADDER as readonly UnlockEntry[]).find((e) => e.id === id);
