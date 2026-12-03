@@ -1,6 +1,7 @@
 # Releasing
 
-How a release of the desktop app is signed, built and published on
+How a release of the desktop app, **Dark Strip**, is signed, built and
+published on
 [GitHub Releases](https://github.com/AI-Ned/msfs-smuggling-career/releases),
 where the app's auto-updater finds it.
 
@@ -145,6 +146,91 @@ tells players to build the EFB app themselves.
 
 Don't rename the files: `latest.yml` names the installer and the blockmap.
 The installer name has no spaces, so GitHub keeps it as is.
+
+## The rename to Dark Strip (0.0.3)
+
+Up to 0.0.2 the app was called "Smuggler (working title)". The installer,
+uninstaller, Apps & features entry, shortcuts, window title and program file
+(`Dark Strip.exe`) now say Dark Strip. To let 0.0.2 installs update in place,
+these did **not** change, and must not change in later releases either:
+
+- `appId` (`com.placeholder.smuggler`): the installer finds the old install,
+  runs its uninstaller and reuses its Apps & features entry through registry
+  keys derived from it.
+- The install folder, `%LOCALAPPDATA%\Programs\desktop`. electron-builder
+  would name it after the new product name, so `apps/desktop/build/installer.nsh`
+  pins it. The same file points the uninstaller's `--delete-app-data` at the
+  data folder below, and keeps the app out of folders that aren't its own
+  (see "Install folder safety" below).
+- The data folder, `%APPDATA%\Smuggler (working title)` (player.db, backups,
+  logs, recordings, images, charts). `apps/desktop/src/main/user-data.ts`
+  pins it; Electron would otherwise follow the product name.
+- The update feed, the publisher name, the signing certificate and the
+  updater cache folder (`%LOCALAPPDATA%\desktop-updater`, from the package
+  name `desktop`).
+- The installer file name, `smuggler-setup-<version>.exe`. The updater finds
+  the installed version's blockmap by putting the old version number into the
+  new file name; with a new file name that lookup fails and every 0.0.2
+  player would download the whole installer (about 420 MB) instead of the
+  changed blocks.
+
+When a 0.0.2 install updates, its old uninstaller runs first. It removes the
+old program files and the old Start menu and desktop shortcuts; the new
+installer then creates them as Dark Strip. `apps/desktop/test/main/user-data.test.ts`
+checks the pinned values.
+
+### Install folder safety
+
+An uninstall empties and removes the whole install folder, and an update
+first moves everything out of it, so the installer must never put the app in
+a folder that holds anything else. `apps/desktop/build/installer.nsh` decides
+by the folder's contents, for normal and silent (`/S /D=...`) installs:
+
+- A folder that doesn't exist yet, is empty, or already holds Dark Strip
+  (`Dark Strip.exe`, the 0.0.2 `Smuggler (working title).exe`, or either
+  uninstaller) is used as it is, if its path contains `desktop` and it is not
+  a drive root or a shell folder (Desktop, Documents, Downloads, the user
+  folder, OneDrive\Desktop, the Public Desktop and Documents).
+- Anything else gets `\desktop` added once (`D:\Apps` becomes
+  `D:\Apps\desktop`, a chosen `C:\Users\<you>\Desktop` becomes
+  `...\Desktop\desktop`). If that folder also holds other files, setup
+  refuses: the normal installer shows a "Choose another folder" page (Back
+  only), and a silent install exits with code 2 and installs nothing.
+- Updates (`--updated`) and a reinstall into the registered install folder
+  are left alone.
+- Silent installs that are, or may become, per-machine (`/allusers`, or a
+  per-machine install already exists) get one extra condition. electron-builder's
+  install section works out the folder again for them, from the registered
+  per-machine folder or `Program Files\desktop` plus the raw `/D=`, and so
+  undoes any `\desktop` the rule added. Such an install only goes ahead when
+  it really is per-machine and the rule kept the folder exactly as given;
+  otherwise it exits with code 2 and installs nothing. For example,
+  `/S /allusers /D=C:\Users\<you>\Desktop` is refused, while
+  `/S /allusers /D=C:\Program Files\desktop` (missing, empty or ours) is
+  installed.
+
+**Known limit: 0.0.2 installs in a folder that isn't their own.** Every
+install and update first runs the installed version's own uninstaller on its
+registered folder, and for 0.0.2 that uninstaller empties the folder. The new
+installer can't change what the old uninstaller does. It can only refuse to
+start it: when the registered folder is a drive root or one of the shell
+folders above, setup stops before anything runs (exit code 2). Its message
+names the Apps entry, "Smuggler (working title)". For a shell folder it tells
+the player to move their own files out first, then uninstall that entry and
+run setup again. For a drive root it says not to uninstall at all (that would
+empty the drive) and to ask for help on the GitHub issues page. A 0.0.2
+install in any other shared folder (for example `D:\Desktop` or
+`D:\Games\Desktop`, which 0.0.2 accepted because the path contains "desktop")
+is not detected, and its uninstaller will still empty that folder on the next
+update or uninstall. Such a player should move their own files out of that
+folder first.
+
+**Known limit: one program file is enough to count as "ours".** A folder that
+holds `Dark Strip.exe`, `Smuggler (working title).exe` or one of their
+uninstallers is treated as the app's folder even if it also holds other
+files. That can only happen when someone copies their own files into the
+install folder, or the app's files into a shared folder; the uninstaller
+would remove those files too.
 
 ## How updates are checked
 

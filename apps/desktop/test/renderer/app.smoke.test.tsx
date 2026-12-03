@@ -40,7 +40,8 @@ import { TelemetryReadout } from '../../src/renderer/src/TelemetryReadout';
 describe('App shell (render smoke test)', () => {
   it('renders the status bar, all 11 sidebar tabs and the DB indicator', () => {
     const html = renderToString(<App api={undefined} />);
-    expect(html).toContain('Smuggler (working title)');
+    expect(html).toContain('Dark Strip');
+    expect(html).not.toContain('working title');
     for (const tab of SIDEBAR_TABS) expect(html).toContain(`>${tab.label}</button>`);
     expect(SIDEBAR_TABS).toHaveLength(11);
     expect(html).toContain(DB_STATUS_TEXT.checking);

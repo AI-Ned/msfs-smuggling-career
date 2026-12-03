@@ -53,5 +53,6 @@ $env:SMUGGLER_RECORD_TELEMETRY = "1"; pnpm dev
 The console shows `[recorder] telemetry recording is ON`. Each flight, from
 off-block (with 10 s of pre-roll) to the `Stopped` event, is written to
 `%APPDATA%\Smuggler (working title)\telemetry-recordings\recorded-<time>.json`
-and logged as `[recorder] wrote …`. An unfinished flight is written when the app
+and logged as `[recorder] wrote …` (the app's data folder kept its pre-rename
+name, so this path is right for Dark Strip too). An unfinished flight is written when the app
 quits. Copy the file into `recorded/` and run `pnpm --filter @smuggler/sim test`.

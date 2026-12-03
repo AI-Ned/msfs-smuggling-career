@@ -1,9 +1,22 @@
 # electron-builder config: Windows NSIS installer, signed with a self-signed
 # certificate when CSC_LINK / CSC_KEY_PASSWORD are set (docs/RELEASING.md;
 # without them the build is unsigned).
-# Names are placeholders until the name decision is made (BUILD_PLAN §0).
+# The app is called Dark Strip (user, 2026-12-03); before that, "Smuggler
+# (working title)". Installed apps update in place across the rename because
+# these stay as they were:
+# - appId (NSIS derives the registry and uninstall keys from it);
+# - the install folder, %LOCALAPPDATA%\Programs\desktop (pinned in
+#   build/installer.nsh);
+# - the userData folder, %APPDATA%\Smuggler (working title) (pinned in
+#   src/main/user-data.ts);
+# - the update feed, the publisher name and the updater cache folder
+#   (desktop-updater, from the package name "desktop");
+# - the installer file name: the updater finds the old version's blockmap by
+#   swapping the version in the new file name, so renaming it would turn the
+#   first update after the rename into a full ~420 MB download.
+# test/main/user-data.test.ts checks these.
 appId: com.placeholder.smuggler
-productName: Smuggler (working title)
+productName: Dark Strip
 artifactName: smuggler-setup-${version}.${ext}
 directories:
   output: release
@@ -80,6 +93,8 @@ win:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+  # Keeps the install folder name "desktop" (see build/installer.nsh).
+  include: installer.nsh
 # Auto-update feed: the public GitHub Releases (UPDATE_FEED in
 # src/main/updater/update-service.ts must match). The build writes latest.yml
 # and the blockmap next to the installer, but never uploads them: every script

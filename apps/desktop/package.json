@@ -1,9 +1,9 @@
 {
   "name": "desktop",
-  "productName": "Smuggler (working title)",
+  "productName": "Dark Strip",
   "version": "0.0.2",
   "private": true,
-  "description": "MSFS 2024 smuggling-career companion (working title)",
+  "description": "Dark Strip: an MSFS 2024 smuggling-career companion",
   "author": "AI-Ned",
   "main": "./out/main/index.js",
   "scripts": {

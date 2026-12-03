@@ -36,7 +36,7 @@ import { NOT_RUNNING_MESSAGE } from './airport-probe.js';
 
 export const FAILURE_PROBE_EXIT = { ok: 0, notRunning: 1, badArgument: 2, failed: 3, refused: 4 } as const;
 
-export const FAILURE_PROBE_APP_NAME = 'Smuggler failure probe';
+export const FAILURE_PROBE_APP_NAME = 'Dark Strip failure probe';
 
 export const FAILURE_PROBE_DEFAULTS = {
   connectTimeoutMs: 15_000,

@@ -10,7 +10,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 // fspackagetool) against the user's fspackagetool build of 2026-12-03
 // (apps/efb/package-out in the main checkout, git-ignored). Its layout.json,
 // manifest.json, folder tree and the package definition it was built from are
-// kept in test/fixtures/reference-package.
+// kept in test/fixtures/reference-package. That build predates the rename to
+// Dark Strip, so its definition and manifest keep the old title "Smuggler
+// (working title) EFB"; the byte-for-byte test builds from that definition.
 // The script runs on SYNTHETIC dist/ folders here (temp dirs), never on the
 // real one, and never writes outside them.
 
@@ -114,7 +116,7 @@ describe('EFB Community package without fspackagetool', () => {
     expect(tree(join(out, PKG, APP_DIR))).toEqual(['Assets/', 'Assets/Extra.PNG', 'Assets/app-icon.svg', 'SmugglerEfbApp.css', 'SmugglerEfbApp.js']);
   });
 
-  it('takes the manifest from the current package definition (working title, version)', () => {
+  it('takes the manifest from the current package definition (app title, version)', () => {
     const out = tempDir('out');
     expect(run('--dist', makeDist({ 'SmugglerEfbApp.js': 1 }), '--out', out).status).toBe(0);
     const manifest = JSON.parse(readFileSync(join(out, PKG, 'manifest.json'), 'utf8')) as Record<string, unknown>;

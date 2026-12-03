@@ -17,7 +17,7 @@ import { FacilitiesClient, type NearestAirportsResult } from '../facilities.js';
 /** Exit codes of the probe command. */
 export const PROBE_EXIT = { ok: 0, notRunning: 1, noPosition: 2, failed: 3 } as const;
 
-export const PROBE_APP_NAME = 'Smuggler airport probe (read-only)';
+export const PROBE_APP_NAME = 'Dark Strip airport probe (read-only)';
 
 export const PROBE_DEFAULTS = {
   /** Give up on the one connect attempt after this long. */

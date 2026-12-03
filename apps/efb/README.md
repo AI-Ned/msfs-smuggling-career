@@ -171,7 +171,9 @@ on its own. It starts `FlightSimulator2024.exe` in a `BuildAssetPackages` mode
    - **MS Store**: usually `%LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\Packages\Community`.
    - **Custom install path**: check `InstalledPackagesPath` in `UserCfg.opt`.
 3. Start the desktop app, then MSFS 2024, and load a flight.
-4. Open the tablet. The app is called "Smuggler" (the name comes from packages/content).
+4. Open the tablet. The app is called "Dark Strip" (the name comes from packages/content).
+   The package folder keeps its old name, `placeholder-smuggler-efb`, so an
+   update replaces the old copy instead of adding a second package.
 5. To remove the app, delete that folder from Community.
 
 ## Debugging

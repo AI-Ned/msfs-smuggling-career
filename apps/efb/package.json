@@ -2,7 +2,7 @@
   "name": "@smuggler/efb",
   "version": "0.0.1",
   "private": true,
-  "description": "MSFS 2024 EFB tablet app (working title), built from the SDK EFB Template App",
+  "description": "Dark Strip MSFS 2024 EFB tablet app, built from the SDK EFB Template App",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",

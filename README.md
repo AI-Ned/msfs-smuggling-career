@@ -1,15 +1,16 @@
-# msfs-smuggling-career
+# Dark Strip
 
-A free, open-source smuggling-career companion for **Microsoft Flight
-Simulator 2024**. A desktop app runs next to the sim, reads your flight
-(read-only) and turns it into a career: take jobs, fly them in MSFS, land
+**Dark Strip** is a free, open-source smuggling-career companion for
+**Microsoft Flight Simulator 2024** (repository: `msfs-smuggling-career`).
+A desktop app runs next to the sim, reads your flight (read-only) and
+turns it into a career: take jobs, fly them in MSFS, land
 well, get paid, and grow from a single-engine bush plane to a fleet. An
 in-sim **EFB tablet app** shows the active job, a moving map and your career
 without leaving the cockpit. Optional online features (leaderboards, a live
 map, route share codes and multiplayer crews) use a hosted server and are off
 by default.
 
-The name, factions, characters and art are placeholders and may change.
+The factions, characters and art are placeholders and may change.
 
 ## Features
 
@@ -47,16 +48,23 @@ The name, factions, characters and art are placeholders and may change.
 ## Install from Releases
 
 1. Open the [Releases page](https://github.com/AI-Ned/msfs-smuggling-career/releases)
-   and download the latest `smuggler-setup-<version>.exe`.
+   and download the latest `smuggler-setup-<version>.exe` (the Dark Strip
+   installer; the file keeps the project's code name).
 2. Run the installer. The installer is signed with a **self-signed**
    certificate, so Windows SmartScreen may warn that the publisher is
    unknown. Choose **More info**, then **Run anyway**. See
    [docs/RELEASING.md](docs/RELEASING.md) for how to check or trust the
    certificate.
-3. Start the app. It checks GitHub Releases for updates at launch, downloads
-   them in the background and installs them when you quit. You can turn the
-   check off in **Settings**.
+3. Start **Dark Strip** from the Start menu. It checks GitHub Releases for
+   updates at launch, downloads them in the background and installs them
+   when you quit. You can turn the check off in **Settings**.
 4. Install the EFB tablet app into MSFS 2024 (below).
+
+Dark Strip was called "Smuggler (working title)" up to version 0.0.2. Those
+installs update in place: your career stays where it was
+(`%APPDATA%\Smuggler (working title)`), and the Start menu and desktop
+shortcuts get the new name. If you pinned the old app to the taskbar and
+the pin no longer starts it, unpin it and pin Dark Strip again.
 
 ## Installing the EFB tablet app
 

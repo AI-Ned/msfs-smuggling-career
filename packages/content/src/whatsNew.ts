@@ -21,6 +21,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     version: '0.0.3',
     title: 'Bigger jobs',
     items: [
+      'The app is now called Dark Strip.',
       'Online services now use the hosted server by default (still off until you turn them on). If you had the old local server address, turn online on again in Settings.',
       'Map: a new AIRSPACE layer (openAIP data, off by default; not for navigation).',
       'EFB tablet: the tab buttons are no longer cut in half on the Cards and Mission views.',

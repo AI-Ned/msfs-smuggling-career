@@ -7,7 +7,7 @@ import { MISSION_DETAILS_TEXT } from './ui.js';
 
 export const EFB_TEXT = {
   /** Name under the app icon on the MSFS 2024 tablet. */
-  appName: 'Smuggler',
+  appName: 'Dark Strip',
   heading: 'Desktop link',
   connection: {
     connecting: 'Connecting...',

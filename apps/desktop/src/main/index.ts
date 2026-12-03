@@ -116,6 +116,12 @@ import { electronImageCodec } from './images/electron-image-codec';
 import { ImageService } from './images/image-service';
 import { ImageStore, imagesRoot } from './images/image-store';
 import { registerImagesIpc } from './images/images-ipc';
+import { pinUserDataPath } from './user-data';
+
+// Saves stay where every earlier install put them (%APPDATA%\Smuggler (working title)),
+// whatever the product name is. First, before the single-instance lock, the log
+// file or anything else reads userData (user-data.ts).
+pinUserDataPath(app);
 
 /** Online requests give up after this long (the next sample or job tries again). */
 const ONLINE_TIMEOUT_MS = 10_000;

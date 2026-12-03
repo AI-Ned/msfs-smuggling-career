@@ -3,8 +3,8 @@
  * packages/content so a rename is a content change). All placeholders.
  */
 
-/** Working title until the name decision is made. */
-export const APP_TITLE = 'Smuggler (working title)';
+/** The app's name (user, 2026-12-03; "Smuggler (working title)" before). The userData folder keeps the old name (apps/desktop/src/main/user-data.ts). */
+export const APP_TITLE = 'Dark Strip';
 
 /** Sidebar tabs, in order (BUILD_PLAN §2). */
 export const SIDEBAR_TABS = [
