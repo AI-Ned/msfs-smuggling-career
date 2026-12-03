@@ -35,6 +35,7 @@ import { createEfbLink, type EfbLink, type EfbLinkState } from './link/efb-link'
 import { loadEfbPort, saveEfbPort, type PortStore } from './link/port-setting';
 import { CardsView } from './views/cards-view';
 import { el } from './views/dom';
+import { createBingSimMapLayer } from './map/bing-sim-map';
 import { MovingMapView } from './views/map-view';
 
 import './SmugglerEfbApp.scss';
@@ -167,7 +168,8 @@ class SmugglerEfbView extends AppView<RequiredProps<AppViewProps, 'bus'>> {
     super.onAfterRender(node);
     for (const tab of this.tabRefs) tab.ref.instance.addEventListener('click', () => this.view.set(tab.id));
     this.cards = new CardsView(this.cardsRef.instance);
-    this.map = new MovingMapView(this.mapRef.instance);
+    // Sim terrain (deep dive §13): the sim's own map layer behind the moving map (map/bing-sim-map.ts).
+    this.map = new MovingMapView(this.mapRef.instance, { simMap: createBingSimMapLayer });
     // The map draws only while shown: draw it as soon as its tab opens.
     this.view.sub((v) => {
       if (v === 'map') this.map?.redraw();
@@ -209,6 +211,7 @@ class SmugglerEfbView extends AppView<RequiredProps<AppViewProps, 'bus'>> {
   /** Called when the view is closed: stop the link (no sockets or timers left behind). */
   public override onClose(): void {
     this.link?.stop();
+    this.map?.suspend();
   }
 
   public override destroy(): void {

@@ -9,6 +9,8 @@
  * `weightUnit` preference only changes what the UI shows.
  */
 
+import type { EfbMapMode } from './efb.js';
+
 export const WEIGHT_UNITS = ['kg', 'lb'] as const;
 export type WeightUnit = (typeof WEIGHT_UNITS)[number];
 
@@ -29,7 +31,17 @@ export interface UserPreferences {
   weightUnit: WeightUnit;
   /** Check GitHub Releases for a new version at launch (packaged builds only). */
   checkForUpdates: boolean;
+  /** The in-sim tablet's map (Settings → MSFS; deep dive §13): the sim's terrain map, a plain coastline map, or none. */
+  efbMapMode: EfbMapMode;
 }
 
 /** The preference keys, in the order the Settings screen lists them. */
-export const PREFERENCE_KEYS = ['displayScalePct', 'wornLook', 'masterVolumePct', 'audioMuted', 'weightUnit', 'checkForUpdates'] as const satisfies readonly (keyof UserPreferences)[];
+export const PREFERENCE_KEYS = [
+  'displayScalePct',
+  'wornLook',
+  'masterVolumePct',
+  'audioMuted',
+  'weightUnit',
+  'checkForUpdates',
+  'efbMapMode',
+] as const satisfies readonly (keyof UserPreferences)[];

@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
+import { join } from 'node:path';
 import { decodeServerMessage, EFB_DEFAULT_PORT, EFB_WS_PATH, IPC_CHANNELS, type EfbMissionDetails, type EfbPortView, type EfbServerMessage } from '@smuggler/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
@@ -162,6 +164,33 @@ describe('Settings → EFB: the port', () => {
     expect(views.some((v) => v.port === b && v.listen === 'starting')).toBe(true);
     expect(host.getView()).toMatchObject({ port: b, clients: 1 });
     second.ws.close();
+  });
+
+  it('the map mode (deep dive §13): fed before the start, pushed on change, and replayed into the server on a new port', async () => {
+    const [a, b] = [await freePort(), await freePort()];
+    const store = memoryKeyValueSettings();
+    store.write([[EFB_PORT_KEY, a]], 0);
+    const { host } = makeHost({ store });
+    host.updateMapMode('plain');
+    await host.start();
+    const first = await connect(a);
+    expect(first.messages[1]).toEqual({ type: 'mapMode', protocol: 3, mapMode: 'plain' });
+    host.updateMapMode('off');
+    await new Promise((res) => setTimeout(res, 50));
+    expect(first.messages.at(-1)).toEqual({ type: 'mapMode', protocol: 3, mapMode: 'off' });
+    await host.setPort(String(b));
+    const second = await connect(b);
+    expect(second.messages[1]).toEqual({ type: 'mapMode', protocol: 3, mapMode: 'off' });
+    second.ws.close();
+  });
+
+  it('main wires the saved map mode to the EFB server: at start, and on every saved preference change', () => {
+    // index.ts can't run under Vitest (Electron); this pins the two calls that connect Settings to the tablets.
+    const index = readFileSync(join(__dirname, '../../src/main/index.ts'), 'utf8');
+    expect(index).toMatch(/startSupportServices\(.*\(prefs\) => efbServer\?\.updateMapMode\(prefs\.efbMapMode\)\);/);
+    expect(index).toMatch(/efbServer\.updateMapMode\(supportServices\.prefs\.get\(\)\.efbMapMode\);/);
+    const support = readFileSync(join(__dirname, '../../src/main/support-services.ts'), 'utf8');
+    expect(support).toMatch(/onPreferences\(next, previous\);/);
   });
 
   it('a port in use is refused: nothing saved, the server goes back to its port', async () => {

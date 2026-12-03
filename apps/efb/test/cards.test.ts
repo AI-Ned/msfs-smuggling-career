@@ -342,6 +342,7 @@ describe('cards view', () => {
     career: null,
     cargo: null,
     features: ['career', 'cargo'],
+    mapMode: 'simTerrain',
     lastError: null,
   };
 

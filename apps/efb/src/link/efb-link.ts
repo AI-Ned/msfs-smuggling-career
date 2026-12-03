@@ -15,6 +15,7 @@
  * The link never sends anything: the channel is read-only from the EFB.
  */
 
+import { PREFERENCE_RULES } from '@smuggler/content';
 import {
   decodeServerMessage,
   decodeSnapshot,
@@ -25,6 +26,7 @@ import {
   type EfbCareerCard,
   type EfbCargoCard,
   type EfbFeature,
+  type EfbMapMode,
   type EfbMissionDetails,
   type EfbPosition,
   type EfbServerMessage,
@@ -58,6 +60,11 @@ export interface EfbLinkState {
    * desktop app, so a card can say "update the desktop app" instead of "nothing yet".
    */
   features: readonly EfbFeature[];
+  /**
+   * The player's map mode (deep dive §13; desktop Settings → MSFS). A desktop
+   * app that doesn't send it gets the spec's default (sim terrain).
+   */
+  mapMode: EfbMapMode;
   /** Last protocol problem (undecodable message), for diagnostics. */
   lastError: string | null;
 }
@@ -100,8 +107,12 @@ export function snapshotFeatures(snap: EfbSnapshot): EfbFeature[] {
   const out: EfbFeature[] = [];
   if (snap.career !== undefined) out.push('career');
   if (snap.cargo !== undefined) out.push('cargo');
+  if (snap.mapMode !== undefined) out.push('mapMode');
   return out;
 }
+
+/** The map mode before (or without) the desktop app's: the spec's default. */
+export const DEFAULT_MAP_MODE: EfbMapMode = PREFERENCE_RULES.efbMapModeDefault;
 
 export function createEfbLink(options: EfbLinkOptions): EfbLink {
   const { io, onChange } = options;
@@ -118,6 +129,7 @@ export function createEfbLink(options: EfbLinkOptions): EfbLink {
     career: null,
     cargo: null,
     features: [],
+    mapMode: DEFAULT_MAP_MODE,
     lastError: null,
   };
   let running = false;
@@ -145,7 +157,8 @@ export function createEfbLink(options: EfbLinkOptions): EfbLink {
       case 'hello':
         // A new session: the desktop sends the career and cargo cards right after `hello` when it has them,
         // so drop the previous session's (an older desktop sends neither and advertises no features).
-        update({ appVersion: message.appVersion, features: message.features ?? [], career: null, cargo: null });
+        // The map mode follows hello from a desktop that sends it; an older one never does, so start from the default.
+        update({ appVersion: message.appVersion, features: message.features ?? [], career: null, cargo: null, mapMode: DEFAULT_MAP_MODE });
         break;
       case 'simStatus':
         // No sim, no aircraft: drop the stale position.
@@ -162,6 +175,10 @@ export function createEfbLink(options: EfbLinkOptions): EfbLink {
         break;
       case 'cargo':
         update({ cargo: message.cargo });
+        break;
+      case 'mapMode':
+        // A mode this tablet doesn't know (a newer desktop) decodes as absent: the default.
+        update({ mapMode: message.mapMode ?? DEFAULT_MAP_MODE });
         break;
       default: {
         const unknown: never = message;
@@ -270,6 +287,7 @@ export function createEfbLink(options: EfbLinkOptions): EfbLink {
             // Absent from a desktop app older than the M8 cards.
             career: snap.career ?? null,
             cargo: snap.cargo ?? null,
+            mapMode: snap.mapMode ?? DEFAULT_MAP_MODE,
             features: snapshotFeatures(snap),
             ...(decoded.warnings ? { lastError: decoded.warnings.join('; ') } : {}),
           });

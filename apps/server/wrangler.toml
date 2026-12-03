@@ -21,10 +21,29 @@
 # One target's notes, newest first:
 #   npx wrangler d1 execute smuggler-online --remote --command "SELECT day, reason, note, reporter_id FROM reports WHERE target_type = 'crew' AND target_id = '<id>' ORDER BY created_at DESC"
 # (Locally, against `wrangler dev --local`, use --local instead of --remote.)
+#
+# Report retention (user decision 2026-12-03): reports are deleted 180 days
+# after they came in (created_at; REPORTS.retentionDays in packages/content).
+# Two paths do it (src/reports.ts):
+#   - the daily cron below ([triggers]) runs the Worker's scheduled() handler;
+#   - POST /v1/report also purges, at most once per UTC day, so retention holds
+#     even if the cron is removed (it then misses only days with no reports).
+#     It runs after the report is stored; if it fails, the report still succeeds
+#     and the Worker logs "reports retention purge failed" (the cron catches up).
+# Check after deploying (should print 0):
+#   npx wrangler d1 execute smuggler-online --remote --command "SELECT COUNT(*) AS too_old FROM reports WHERE created_at < (unixepoch() - 180*86400) * 1000"
+# Run the cron by hand locally (https://developers.cloudflare.com/workers/configuration/cron-triggers/):
+# start `npx wrangler dev --local`, then (use the port it prints)
+#   curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=17+3+*+*+*"
 
 name = "smuggler-online"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+
+# Cron triggers run in UTC. 03:17 daily: delete reports older than 180 days
+# (src/index.ts scheduled(); see "Report retention" above).
+[triggers]
+crons = ["17 3 * * *"]
 
 # D1: leaderboards, route share codes and their results, rate-limit counters,
 # and multiplayer crews (profiles, crews, hauls, loads, garage, territory, ledger).

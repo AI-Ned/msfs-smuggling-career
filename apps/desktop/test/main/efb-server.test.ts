@@ -188,7 +188,9 @@ describe('EFB server', () => {
   it('sends hello and the current sim status on connect', async () => {
     const c = connect();
     // `features` (M8): the optional cards this desktop sends, so the tablet can tell "none yet" from "too old".
-    expect(await c.next()).toEqual({ type: 'hello', protocol: EFB_PROTOCOL_VERSION, appVersion: '9.8.7', features: ['career', 'cargo'] });
+    expect(await c.next()).toEqual({ type: 'hello', protocol: EFB_PROTOCOL_VERSION, appVersion: '9.8.7', features: ['career', 'cargo', 'mapMode'] });
+    // The map mode (deep dive §13) follows hello on every connection: the spec's default until main feeds the setting.
+    expect(await c.next()).toEqual({ type: 'mapMode', protocol: EFB_PROTOCOL_VERSION, mapMode: 'simTerrain' });
     expect(await c.next()).toEqual({
       type: 'simStatus',
       protocol: EFB_PROTOCOL_VERSION,
@@ -202,8 +204,8 @@ describe('EFB server', () => {
   it('sends the mission (null without an active job) after hello and the status', async () => {
     const c = connect();
     const got = await c.handshake();
-    expect(got.map((m) => m.type)).toEqual(['hello', 'simStatus', 'mission']);
-    expect(got[2]).toEqual({ type: 'mission', protocol: EFB_PROTOCOL_VERSION, mission: null });
+    expect(got.map((m) => m.type)).toEqual(['hello', 'mapMode', 'simStatus', 'mission']);
+    expect(got[3]).toEqual({ type: 'mission', protocol: EFB_PROTOCOL_VERSION, mission: null });
   });
 
   it('pushes the mission on change only, serves it to later clients and in the snapshot, and clears it at run end', async () => {
@@ -232,7 +234,7 @@ describe('EFB server', () => {
     const card = { callsign: 'NIGHTJAR', level: 3, title: 'Runner', cashUsd: 1500, crashDebtUsd: 0, loanUsd: 0, totalXp: 400, xpIntoLevel: 40, xpToNext: 200 };
     const c = connect();
     // No career yet: the handshake is unchanged (an older EFB never sees the new message type before a career exists).
-    expect((await c.handshake()).map((m) => m.type)).toEqual(['hello', 'simStatus', 'mission']);
+    expect((await c.handshake()).map((m) => m.type)).toEqual(['hello', 'mapMode', 'simStatus', 'mission']);
     expect(server.snapshot().career).toBeNull();
 
     server.updateCareer(card);
@@ -243,7 +245,7 @@ describe('EFB server', () => {
     expect(await c.next()).toMatchObject({ type: 'career', career: { cashUsd: 2000 } });
 
     const later = connect();
-    expect((await later.handshake()).map((m) => m.type)).toEqual(['hello', 'simStatus', 'career', 'mission']);
+    expect((await later.handshake()).map((m) => m.type)).toEqual(['hello', 'mapMode', 'simStatus', 'career', 'mission']);
     const snap = decodeSnapshot((await httpGet(address.port, EFB_STATE_PATH)).body);
     expect(snap.ok && snap.value.career).toEqual({ ...card, cashUsd: 2000 });
   });
@@ -257,7 +259,7 @@ describe('EFB server', () => {
     const career = { callsign: 'NIGHTJAR', level: 12, title: 'Runner', cashUsd: 1500, crashDebtUsd: 0, loanUsd: 0, totalXp: 400, xpIntoLevel: 40, xpToNext: 200 };
     const c = connect();
     // No cargo: absent from the handshake (and null in the snapshot).
-    expect((await c.handshake()).map((m) => m.type)).toEqual(['hello', 'simStatus', 'mission']);
+    expect((await c.handshake()).map((m) => m.type)).toEqual(['hello', 'mapMode', 'simStatus', 'mission']);
     expect(server.snapshot().cargo).toBeNull();
     server.updateCargo(null);
     expect(await c.drain(100)).toEqual([]);
@@ -276,8 +278,8 @@ describe('EFB server', () => {
     await c.next();
     const later = connect();
     const handshake = await later.handshake();
-    expect(handshake.map((m) => m.type)).toEqual(['hello', 'simStatus', 'career', 'cargo', 'mission']);
-    expect(handshake[3]).toEqual({ type: 'cargo', protocol: EFB_PROTOCOL_VERSION, cargo: { ...card, trade } });
+    expect(handshake.map((m) => m.type)).toEqual(['hello', 'mapMode', 'simStatus', 'career', 'cargo', 'mission']);
+    expect(handshake[4]).toEqual({ type: 'cargo', protocol: EFB_PROTOCOL_VERSION, cargo: { ...card, trade } });
     const snap = decodeSnapshot((await httpGet(address.port, EFB_STATE_PATH)).body);
     expect(snap.ok && snap.value.cargo).toEqual({ ...card, trade });
 
@@ -285,9 +287,28 @@ describe('EFB server', () => {
     server.updateCargo(null);
     expect(await c.next()).toEqual({ type: 'cargo', protocol: EFB_PROTOCOL_VERSION, cargo: null });
     const third = connect();
-    expect((await third.handshake()).map((m) => m.type)).toEqual(['hello', 'simStatus', 'career', 'mission']);
+    expect((await third.handshake()).map((m) => m.type)).toEqual(['hello', 'mapMode', 'simStatus', 'career', 'mission']);
     const empty = decodeSnapshot((await httpGet(address.port, EFB_STATE_PATH)).body);
     expect(empty.ok && empty.value.cargo).toBeNull();
+  });
+
+  it('the map mode (deep dive §13): after hello on every connection, pushed on change only, and in the snapshot', async () => {
+    const c = connect();
+    await c.handshake();
+    expect(decodeSnapshot((await httpGet(address.port, EFB_STATE_PATH)).body)).toMatchObject({ ok: true, value: { mapMode: 'simTerrain' } });
+    server.updateMapMode('simTerrain');
+    expect(await c.drain(100)).toEqual([]);
+    server.updateMapMode('plain');
+    expect(await c.next()).toEqual({ type: 'mapMode', protocol: EFB_PROTOCOL_VERSION, mapMode: 'plain' });
+    server.updateMapMode('plain');
+    expect(await c.drain(100)).toEqual([]);
+    server.updateMapMode('off');
+    expect(await c.next()).toEqual({ type: 'mapMode', protocol: EFB_PROTOCOL_VERSION, mapMode: 'off' });
+    // A tablet that connects later gets the current mode right after hello.
+    const later = connect();
+    const got = await later.handshake();
+    expect(got[1]).toEqual({ type: 'mapMode', protocol: EFB_PROTOCOL_VERSION, mapMode: 'off' });
+    expect(decodeSnapshot((await httpGet(address.port, EFB_STATE_PATH)).body)).toMatchObject({ ok: true, value: { mapMode: 'off' } });
   });
 
   it('accepts a Coherent-style coui:// origin', async () => {
@@ -366,8 +387,9 @@ describe('EFB server', () => {
     server.updateStatus(CONNECTED);
     server.updateSample(sample(5, 6));
     const c = connect();
-    const [hello, status, position] = await c.handshake();
+    const [hello, mapMode, status, position] = await c.handshake();
     expect(hello?.type).toBe('hello');
+    expect(mapMode?.type).toBe('mapMode');
     expect(status).toMatchObject({ type: 'simStatus', state: 'connected' });
     expect(position).toMatchObject({ type: 'position', latDeg: 5, lonDeg: 6 });
   });

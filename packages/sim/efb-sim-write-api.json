@@ -1,0 +1,416 @@
+{
+  "$comment": [
+    "The read-only guard for code that runs inside MSFS (Coherent GT): the EFB tablet app and the workspace packages bundled into it. CLAUDE.md: the sim is read-only; the one write exception (the M2 FailureController) is desktop-side node-simconnect code and does not apply here. The EFB-side guard was approved by the user on 2026-12-02 (BUILD_PLAN §0, Approved scope changes).",
+    "One list for the root eslint.config.js (the lint rule), tools/lint-guards/test/lint-guards.test.ts (every sample must be reported, and the allowed display path must pass) and tools/lint-guards/test/efb-sdk-coverage.test.ts (every write-capable declaration of the pinned @microsoft/msfs-sdk 2.1.1 bundle is classified here). apps/efb/test/in-sim-paths.test.ts checks that every source file of the EFB bundle is under `inSimCode`.",
+    "`inSimCode`: globs (dir/**) the rules apply to. `forbidden`: each entry's `kind` picks its ESLint selectors in eslint.config.js: `identifier` (the name anywhere: import, use, member, type, and as a string), `name` (a member or destructured name, and as a string), `simVarSet` (a member of the sim global `object` matching the pattern: SimVar.Set*, Simplane.set*), `string` (a string or template part matching the regex: event and command strings), `global` (the sim's own globals: only as `Global.name`, never aliased, passed, destructured, cast or computed; an object or interface key of that name is fine; also as a string), `globalObject` (window and globalThis: the same, so a computed member, a cast, an alias, Reflect.get or Object.entries is reported), `globalObjectComputed` (self, top, parent, frames and Coherent GT's engine: common local names, so only a computed member, also through a cast or non-null assertion), `sdkImport` (the SDK only by named imports the lint can see, and no import path into node_modules), `coherent` (`object`.call/trigger, except a literal first argument on `coherentAllowlist`). The in-sim blocks also turn on ESLint's no-implied-eval (string setTimeout/setInterval).",
+    "Reviewed 2026-12-02 (from the msfs-sdk 2.1.1 and msfs-efb-api 1.0.2 bundles and typings; MSFS not run): neither uses Coherent GT's `engine` global, but in a Coherent GT page `engine` is the object `Coherent` names, so engine.call/trigger are forbidden like Coherent's and a computed member of `engine` is too (it can't be a `global`: packages/content uses `engine` as a parameter name). The SDK uses the legacy `Simplane` helper only to read (getIsGrounded, getMachToKias, getVerticalSpeed); it is a `global`, and Simplane.set* is forbidden.",
+    "Accepted limits (deliberate obfuscation only; a reviewer reading the diff catches them): code built from strings by a constructor chain (`(() => 0).constructor('…')`), script injection (a <script> element or an inline event handler attribute), a member name built at run time on an object that is not a sim global (`(bus as any)['p' + 'ub']`, `(m as any)['trigger' + 'Key']`), an event prefix built at run time (`'K' + ':X'`), and an alias of self/top/parent/frames/engine (`const w = self; w[k]`, `const e = engine; e.call(…)`).",
+    "`importAllowlist`: default-deny for the SDK. In-sim code may import (as values) only these names from @microsoft/msfs-sdk and @microsoft/msfs-efb-api; type-only imports are free (they never run). Default-deny covers the paths a list of writers can't: an SDK class that publishes synced commands on the event bus (flight plan, timers, CAS, sounds) or reaches a writer through others. Adding a name needs a justification here, and efb-sdk-coverage.test.ts fails if an allowed msfs-sdk name is a writer, reaches one or publishes on the bus.",
+    "`coherentAllowlist` is empty: the EFB calls no Coherent function itself. The SDK's BingComponent (map display: SET_MAP_*, SHOW_MAP*) and the EFB API's TextBox (FOCUS/UNFOCUS_INPUT_FIELD) make their Coherent calls inside the sim's own runtime, not in our code.",
+    "`sdk.writers`: exported msfs-sdk 2.1.1 declarations that write SimVars, send or intercept key events, drive the autopilot or flight plan, or publish control events that synced cockpit instruments act on. Forbidden by name (kind `identifier`) in in-sim code, with this list's reason, on top of the import allowlist. `sdk.allowed`: declarations that touch Coherent or a view listener but only read, display or store our own settings (an allowed name may be internal: it stops the reference walk). The coverage test fails on any exported write-capable declaration in neither list. `byReview`: writers found by reading the bundle rather than by the scan (synced bus publishes of command topics).",
+    "Reviewed, not classified (2026-12-02): @microsoft/msfs-efb-api 1.0.2 index.js has no SimVar set, key event or H:/K: event; its Coherent calls are the tablet's own UI (EFB_APP_INSTALLED, FOCUS/UNFOCUS_INPUT_FIELD) and tablet settings (EfbSettingsManager: SET_SIZE, SET_ORIENTATION, brightness), none of which writes sim state."
+  ],
+  "inSimCode": [
+    "apps/efb/src/**",
+    "packages/shared/src/**",
+    "packages/content/src/**"
+  ],
+  "coherentAllowlist": [],
+  "importAllowlist": [
+    {
+      "package": "@microsoft/msfs-sdk",
+      "justification": "Components and reactive values (FSComponent, Subject, ArraySubject, Vec2Subject), the map display (BingComponent) and the per-user store for our own settings (DataStore). None is a writer or reaches one (efb-sdk-coverage.test.ts), and none publishes on the event bus.",
+      "names": [
+        "ArraySubject",
+        "BingComponent",
+        "DataStore",
+        "FSComponent",
+        "Subject",
+        "Vec2Subject"
+      ]
+    },
+    {
+      "package": "@microsoft/msfs-efb-api",
+      "justification": "The tablet app framework: App, AppView, the app modes, Efb.use/loadCss and the Button and TextBox controls. Their own Coherent calls are the tablet UI (app installed, input focus); none writes sim state.",
+      "names": [
+        "App",
+        "AppBootMode",
+        "AppSuspendMode",
+        "AppView",
+        "Button",
+        "Efb",
+        "TextBox"
+      ]
+    }
+  ],
+  "forbidden": [
+    {
+      "label": "SimVar.Set* (SetSimVarValue, SetGameVarValue, …)",
+      "kind": "simVarSet",
+      "object": "SimVar",
+      "pattern": "Set\\w*",
+      "justification": "Writes a simulation, game or L: variable (aircraft state, controls, systems).",
+      "samples": [
+        "SimVar.SetSimVarValue('L:SMUGGLER_X', 'number', 1);",
+        "SimVar.SetGameVarValue('X', 'number', 1);",
+        "SimVar.SetSimVarValueFastReg(1, 2);",
+        "export const set = SimVar.SetSimVarValue.bind(SimVar);"
+      ]
+    },
+    {
+      "label": "Simplane.set* (the legacy Simplane helper)",
+      "kind": "simVarSet",
+      "object": "Simplane",
+      "pattern": "set[A-Z]\\w*",
+      "justification": "The sim's legacy Simplane helper: msfs-sdk 2.1.1 only reads through it (getIsGrounded, getMachToKias, getVerticalSpeed); a setter on it would write the aircraft's state.",
+      "samples": [
+        "Simplane.setAutoPilotAltitudeLock(1000);",
+        "export const s = Simplane.setTransponderCode.bind(Simplane);"
+      ]
+    },
+    {
+      "label": "SimVar setter names (SetSimVarValue, SetGameVarValue, setValueReg*, setValue_*) on any object",
+      "kind": "name",
+      "pattern": "Set(?:Sim|Game)Var\\w*|setValueReg\\w*|setValue_\\w+",
+      "justification": "The SimVar write functions under any receiver (SimOvrd, the sim's raw simvar object, an alias or a wrapper), destructured or named as a string.",
+      "samples": [
+        "declare const v: Record<string, (...a: unknown[]) => void>;\nv.SetSimVarValue('A:X', 'number', 1);",
+        "declare const v: Record<string, (...a: unknown[]) => void>;\nexport const { SetGameVarValue } = v;",
+        "declare const v: Record<string, (...a: unknown[]) => void>;\nexport const w = v['SetSimVarValue'];",
+        "declare const simvarLike: Record<string, (...a: unknown[]) => void>;\nsimvarLike.setValueReg(1, 2);",
+        "declare const simvarLike: Record<string, (...a: unknown[]) => void>;\nsimvarLike.setValue_LatLongAlt(\"X\", {}, \"\");"
+      ]
+    },
+    {
+      "label": "SimVar, simvar and Coherent globals, aliased or reached indirectly",
+      "kind": "global",
+      "pattern": "SimVar|simvar|Coherent",
+      "justification": "The sim's own globals: only `SimVar.GetSimVarValue(…)`-style member use is visible to the lint, so an alias, destructuring, computed access, a function argument or `window.SimVar` would hide a write.",
+      "samples": [
+        "const s = SimVar;\ns.SetSimVarValue('A:X', 'number', 1);",
+        "let c;\nc = Coherent;\nc.call('X');",
+        "const { SetSimVarValue: w } = SimVar;\nw('A:X', 'number', 1);",
+        "const k = 'SetSimVarValue';\nSimVar[k]('A:X', 'number', 1);",
+        "Coherent['call']('X');",
+        "declare function use(x: unknown): void;\nuse(SimVar);",
+        "window.SimVar.GetSimVarValue('A:X', 'number');",
+        "export const t: typeof Coherent | null = null;",
+        "export const s = globalThis['SimVar'];",
+        "const raw = simvar;\nexport const r = raw;"
+      ]
+    },
+    {
+      "label": "the legacy Simplane global, aliased or reached indirectly",
+      "kind": "global",
+      "pattern": "Simplane",
+      "justification": "The sim's legacy Simplane helper: only `Simplane.name` member use is visible to the lint, so an alias, an argument or a computed member would hide a Simplane.set* call.",
+      "samples": [
+        "const p = Simplane;\np.setAutoPilotAltitudeLock(1000);",
+        "declare function use(x: unknown): void;\nuse(Simplane);",
+        "export const s = Simplane['set' + 'X'];"
+      ]
+    },
+    {
+      "label": "computed member of Coherent GT's engine",
+      "kind": "globalObjectComputed",
+      "pattern": "engine",
+      "justification": "`engine` is Coherent GT's own name for the Coherent object, so engine['call'] sends the same commands; it is also a common local name (an aircraft engine's wear in packages/content), so only a computed member is reported, also through a cast (engine.call/trigger: see the Coherent entry).",
+      "samples": [
+        "engine['call']('TRIGGER_KEY_EVENT', 'X', true, 0, 0, 0);",
+        "export const t = (engine as any)['trig' + 'ger'];"
+      ]
+    },
+    {
+      "label": "the global object (window, globalThis) as a value",
+      "kind": "globalObject",
+      "pattern": "window|globalThis",
+      "justification": "Only `window.name` member use is visible to the lint: a computed member, a cast, an alias, Reflect.get or Object.entries on the global object reaches the sim's globals by a built name.",
+      "samples": [
+        "const k = 'Sim' + 'Var';\nexport const s = window[k];",
+        "export const c = globalThis['Coh' + 'erent'];",
+        "export const s = (window as any)['Sim' + 'Var'];",
+        "export const c = (globalThis as unknown as Record<string, unknown>)['Coh' + 'erent'];",
+        "export const s = window!['Sim' + 'Var' as 'name'];",
+        "const w = window;\nconst k = 'Sim' + 'Var';\nexport const s = (w as any)[k];",
+        "const g = globalThis;\nconst k = 'Coh' + 'erent';\nexport const c = (g as any)[k];",
+        "const k = 'Sim' + 'Var';\nexport const s = Reflect.get(globalThis, k);",
+        "export const e = Object.entries(window).find(([k]) => k.startsWith('Sim'));"
+      ]
+    },
+    {
+      "label": "computed member of self, top, parent or frames",
+      "kind": "globalObjectComputed",
+      "pattern": "self|top|parent|frames",
+      "justification": "These also name the global object (or a parent frame's), but they are common local names, so only a computed member is reported, also through a cast or a non-null assertion: self['Sim' + 'Var'] reaches the sim's globals by a built name.",
+      "samples": [
+        "const k = 'Sim' + 'Var';\nexport const s = self[k];",
+        "export const s = (self as any)['Sim' + 'Var'];",
+        "export const t = top!['Sim' + 'Var' as 'name'];",
+        "export const p = (parent as unknown as Record<string, unknown>)['Coh' + 'erent'];",
+        "export const f = ((frames satisfies unknown) as any)['Sim' + 'Var'];"
+      ]
+    },
+    {
+      "label": "Coherent.call / Coherent.trigger (not on the allowlist, or a dynamic name)",
+      "kind": "coherent",
+      "object": "Coherent|engine",
+      "pattern": "call|trigger",
+      "justification": "Sends a command to the sim's Coherent GT host (key events, SimVar writes, autopilot, flight plan, ATC filing); none is on the allowlist. `engine` is the same object under Coherent GT's own name.",
+      "samples": [
+        "Coherent.call('TRIGGER_KEY_EVENT', 'TOGGLE_PITOT_BLOCKAGE', true, 0, 0, 0);",
+        "Coherent.trigger('X');",
+        "declare const name: string;\nCoherent.call(name);",
+        "Coherent.call.bind(Coherent);",
+        "engine.call('TRIGGER_KEY_EVENT', 'TOGGLE_PITOT_BLOCKAGE', true, 0, 0, 0);",
+        "engine.trigger('X');"
+      ]
+    },
+    {
+      "label": "key events (triggerKey, interceptKey; their KeyEventManager is in sdk.writers)",
+      "kind": "name",
+      "pattern": "triggerKey|interceptKey",
+      "justification": "Sends a key event to the sim, or intercepts one so the sim never sees it.",
+      "samples": [
+        "declare const m: Record<string, (...a: unknown[]) => void>;\nm.triggerKey('TOGGLE_PITOT_BLOCKAGE', true);",
+        "declare const m: Record<string, (...a: unknown[]) => void>;\nm.interceptKey('THROTTLE_SET', false);",
+        "declare const m: Record<string, (...a: unknown[]) => void>;\nexport const { triggerKey } = m;",
+        "declare const m: Record<string, (...a: unknown[]) => void>;\nexport const t = m['triggerKey'];"
+      ]
+    },
+    {
+      "label": "H:/K:/B: events and RPN writes as strings",
+      "kind": "string",
+      "pattern": "^\\s*[HKB]:|\\(\\s*>\\s*[A-Z]:",
+      "justification": "An H: (cockpit HTML), K: (key) or B: (input) event, or an RPN write such as (>K:…) or (>L:…): each makes the sim act when passed to any call.",
+      "samples": [
+        "declare function send(e: string): void;\nsend('K:TOGGLE_PITOT_BLOCKAGE');",
+        "declare function send(e: string): void;\nsend('H:AS1000_PFD_SOFTKEYS_1');",
+        "declare function send(e: string): void;\nsend('B:LIGHTING_LANDING_1_Toggle');",
+        "declare const name: string;\nexport const e = `K:${name}`;",
+        "export const rpn = '1 (>K:TOGGLE_PITOT_BLOCKAGE)';",
+        "export const lvar = '1 (>L:SMUGGLER_X, number)';"
+      ]
+    },
+    {
+      "label": "Coherent/view-listener write commands as strings",
+      "kind": "string",
+      "pattern": "^(?:TRIGGER_KEY_EVENT|INTERCEPT_KEY_EVENT|setValue(?:Reg)?_\\w+|apSetAutopilotMode|SEND_ROUTE_TO_(?:AVIONICS|EFB)|SAVE_EFB_ROUTE|FILE_ROUTE_WITH_ATC|REPLY_TO_AVIONICS_ROUTE_REQUEST|PLAY_INSTRUMENT_SOUND|CREATE_SHARED_GLOBAL)$",
+      "justification": "The msfs-sdk 2.1.1 Coherent and view-listener commands that write: key events, registered SimVar writes, autopilot modes, the flight plan and ATC filing, instrument sounds and shared globals (as sent from an SDK object's own listener).",
+      "samples": [
+        "declare const l: { call(...a: unknown[]): void };\nl.call('TRIGGER_KEY_EVENT', 'X', true, 0, 0, 0);",
+        "declare const l: { call(...a: unknown[]): void };\nl.call('setValueReg_Number', 1, 2);",
+        "declare const l: { call(...a: unknown[]): void };\nl.call('apSetAutopilotMode', 1, 1);",
+        "declare const l: { call(...a: unknown[]): void };\nl.call('FILE_ROUTE_WITH_ATC', {});",
+        "declare const l: { call(...a: unknown[]): void };\nl.call(`SEND_ROUTE_TO_AVIONICS`, {});"
+      ]
+    },
+    {
+      "label": "sim host functions (RegisterViewListener, ViewListener, LaunchFlowEvent) and the msfssdk global",
+      "kind": "identifier",
+      "pattern": "RegisterViewListener|ViewListener|LaunchFlowEvent|msfssdk",
+      "justification": "A raw view listener can send any Coherent command (key events included), a flow event drives the sim's UI flow, and the msfssdk global reaches every SDK class without an import the lint can see.",
+      "samples": [
+        "RegisterViewListener('JS_LISTENER_KEYEVENT');",
+        "export const l = new ViewListener.ViewListener('JS_LISTENER_KEYEVENT');",
+        "LaunchFlowEvent('ON_MOUSERECT_HTMLEVENT', 'X');",
+        "export const k = msfssdk.KeyEventManager;",
+        "export const sdk = window['msfssdk'];"
+      ]
+    },
+    {
+      "label": "event-bus publishing (pub, getPublisher)",
+      "kind": "name",
+      "pattern": "pub|getPublisher",
+      "justification": "A synced publish on the tablet event bus reaches the other instruments listening on the sim bus sync (EventBusCoherentSync), and a control, H: or autopilot topic can make them write to the sim.",
+      "samples": [
+        "declare const bus: Record<string, (...a: unknown[]) => unknown>;\nbus.pub('hEvent', 'AS1000_PFD_SOFTKEYS_1', true);",
+        "declare const bus: Record<string, (...a: unknown[]) => unknown>;\nexport const p = bus.getPublisher();",
+        "declare const bus: Record<string, (...a: unknown[]) => unknown>;\nbus['pub']('x', 1);",
+        "declare const bus: Record<string, (...a: unknown[]) => unknown>;\nexport const { getPublisher } = bus;",
+        "declare const bus: Record<string, (...a: unknown[]) => unknown>;\nexport const p = Reflect.get(bus, \"pub\");"
+      ]
+    },
+    {
+      "label": "event-bus command publishing (publishEvent, dispatchHEvent)",
+      "kind": "name",
+      "pattern": "publishEvent|dispatchHEvent",
+      "justification": "ControlPublisher/VNavControlEventPublisher.publishEvent and HEventPublisher.dispatchHEvent put control and H: events on the bus, which synced cockpit instruments act on.",
+      "samples": [
+        "declare const p: Record<string, (...a: unknown[]) => void>;\np.publishEvent('standby_com_freq', 1);",
+        "declare const p: Record<string, (...a: unknown[]) => void>;\np.dispatchHEvent(['AS1000_PFD_SOFTKEYS_1']);"
+      ]
+    },
+    {
+      "label": "SDK imports the lint can't follow (namespace, default, dynamic, require, export *, re-export, a path into node_modules)",
+      "kind": "sdkImport",
+      "pattern": "@microsoft/msfs-(?:sdk|efb-api)",
+      "justification": "Every SDK name must come in by a named import of the package (or a path ending in it), so importAllowlist and the sdk.writers names can be checked; no import may reach into node_modules by path.",
+      "samples": [
+        "import * as sdk from '@microsoft/msfs-sdk';\nexport const x = sdk;",
+        "import sdk from '@microsoft/msfs-sdk';\nexport const x = sdk;",
+        "export const sdk = await import('@microsoft/msfs-sdk');",
+        "export const sdk = require('@microsoft/msfs-sdk');",
+        "export * from '@microsoft/msfs-sdk';",
+        "export * as sdk from '@microsoft/msfs-efb-api';",
+        "export { KeyEventManager as K } from \"@microsoft/msfs-sdk\";",
+        "import { EventBus } from '../../node_modules/@microsoft/msfs-sdk/msfssdk.js';\nexport { EventBus };",
+        "import * as sdk from '../../../node_modules/.pnpm/@microsoft+msfs-sdk@2.1.1/node_modules/@microsoft/msfs-sdk/msfssdk.js';\nexport const x = sdk;",
+        "import { pick } from '../vendor/node_modules/some-lib/index.js';\nexport { pick };",
+        "export const sdk = await import('../../node_modules/@microsoft/msfs-sdk/msfssdk.js');"
+      ]
+    },
+    {
+      "label": "eval and Function (code built from strings)",
+      "kind": "identifier",
+      "pattern": "eval|Function",
+      "justification": "Code built from a string hides every name above from the lint.",
+      "samples": [
+        "export const x = eval('Sim' + 'Var');",
+        "export const f = new Function('return SimVar');",
+        "export const g = Function('return 1');"
+      ]
+    }
+  ],
+  "sdk": {
+    "package": "@microsoft/msfs-sdk",
+    "version": "2.1.1",
+    "writers": [
+      {
+        "justification": "Writes SimVars directly (SimOvrd.SetSimVarValue; registered SimVars' set()).",
+        "names": [
+          "SimOvrd",
+          "RegisteredSimVarUtils"
+        ]
+      },
+      {
+        "justification": "Sends key events to the sim (triggerKey) and intercepts them (interceptKey).",
+        "names": [
+          "KeyEventManager"
+        ]
+      },
+      {
+        "justification": "Autopilot: writes autopilot SimVars, sets autopilot modes (apSetAutopilotMode) and intercepts autopilot key events.",
+        "names": [
+          "APAltCapDirector",
+          "APAltDirector",
+          "APBackCourseDirector",
+          "APFLCDirector",
+          "APFPADirector",
+          "APGPDirector",
+          "APGSDirector",
+          "APGpsSteerDirector",
+          "APHdgDirector",
+          "APHdgHoldDirector",
+          "APLvlDirector",
+          "APNavDirector",
+          "APNoneLateralDirector",
+          "APNoneVerticalDirector",
+          "APPitchDirector",
+          "APRollDirector",
+          "APStateManager",
+          "APTogaPitchDirector",
+          "APTrkDirector",
+          "APTrkHoldDirector",
+          "APVNavPathDirector",
+          "APVSDirector",
+          "AltitudeSelectManager",
+          "Autopilot",
+          "AutopilotDriver",
+          "LNavObsManager"
+        ]
+      },
+      {
+        "justification": "Avionics: writes radio, transponder, GPS, minimums, timer and alert SimVars, and intercepts their key events.",
+        "names": [
+          "CasSystem",
+          "FlightTimerInstrument",
+          "GpsSynchronizer",
+          "MinimumsManager",
+          "NavComInstrument",
+          "NavProcessor",
+          "SystemAlertManager",
+          "XPDRInstrument"
+        ]
+      },
+      {
+        "justification": "Engines and throttles: writes FADEC/throttle SimVars, intercepts throttle key events and sends key events.",
+        "names": [
+          "AutothrottleThrottle",
+          "JetAutothrottle",
+          "JetFadec",
+          "ThrottleLeverManager",
+          "TurbopropAutothrottle",
+          "TurbopropFadec"
+        ]
+      },
+      {
+        "justification": "Flight plan: sends routes to the avionics and the EFB, saves the EFB route and files with ATC.",
+        "names": [
+          "FlightPlanRouteManager"
+        ]
+      },
+      {
+        "justification": "Plays sounds through the sim's instrument audio (PLAY_INSTRUMENT_SOUND).",
+        "names": [
+          "SoundServer"
+        ]
+      },
+      {
+        "justification": "Creates a shared global object other instruments can read and write (CREATE_SHARED_GLOBAL).",
+        "names": [
+          "SharedGlobal"
+        ]
+      },
+      {
+        "justification": "Publishes control, VNAV control, H: and sound events on the bus with sync, which other instruments act on (found by review: a synced bus publish, not a direct Coherent or SimVar call, so the scan does not see it).",
+        "byReview": true,
+        "names": [
+          "ControlPublisher",
+          "HEventPublisher",
+          "SoundServerController",
+          "VNavControlEventPublisher"
+        ]
+      }
+    ],
+    "allowed": [
+      {
+        "justification": "Display: asks the sim to render a map image (JS_LISTENER_MAPS: SET_MAP_*, SHOW_MAP*); used by apps/efb/src/map/bing-sim-map.ts. Writes no sim state.",
+        "names": [
+          "BingComponent"
+        ]
+      },
+      {
+        "justification": "Our own settings: the per-user store (SetStoredData/GetStoredData) the tablet keeps the desktop port in (link/port-setting.ts). Not sim state.",
+        "names": [
+          "DataStore"
+        ]
+      },
+      {
+        "justification": "Reads: facility, airspace, nearest, traffic, terrain-profile, chart and plugin queries (their SET_NEAREST_*_FILTER calls set the query's own filter, not sim state).",
+        "names": [
+          "AirspaceSearcher",
+          "AtomicSequenceUtils",
+          "ChartsClient",
+          "ChartView",
+          "CoherentNearestSearchSession",
+          "FacilityLoader",
+          "NearestAirportSearchSession",
+          "NearestBoundarySearchSession",
+          "NearestIntersectionSearchSession",
+          "NearestVorSearchSession",
+          "PluginSystem",
+          "TerrainProfileLoader",
+          "TrafficInstrument"
+        ]
+      },
+      {
+        "justification": "Event-bus plumbing: syncs bus topics between instruments. Publishing on the bus is forbidden at our call sites instead (kind `name`: pub, getPublisher, publishEvent, dispatchHEvent).",
+        "names": [
+          "EventBusCoherentSync",
+          "EventBusFlowEventSync",
+          "EventBusListenerSync"
+        ]
+      }
+    ]
+  }
+}

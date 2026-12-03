@@ -170,6 +170,15 @@ export const EFB_TEXT = {
     headingUp: 'HDG UP',
     northUp: 'NORTH UP',
     noPosition: 'Waiting for the aircraft position',
+    /** Map modes (deep dive §13; chosen in the desktop app, Settings → MSFS). */
+    modes: {
+      /** The mode shown in the corner, after the up mode and the range. */
+      names: { simTerrain: 'SIM TERRAIN', plain: 'PLAIN' },
+      /** Off: the map view shows only this line. */
+      off: 'The moving map is off. Turn it on in the desktop app: Settings → MSFS → Tablet map.',
+      /** Sim terrain was chosen but the sim's map isn't showing (yet): the plain map stands in. */
+      fallback: "Sim map unavailable: showing the plain map",
+    },
     /** The radar ceiling line on a watched job (the ring's visibility rule: inside it and above the ceiling, you are seen). */
     ceiling: {
       exposed: (agl: string, ceiling: string) => `SEEN: ${agl} AGL inside the ring (stay at or below ${ceiling})`,
@@ -262,4 +271,42 @@ export const MAP_DROP_ZONE_STYLE = {
   ringWidthPx: MAP_STEP_STYLE.ringWidthPx,
   /** [D] The pending step ring's dash, in line widths. */
   dash: MAP_STEP_STYLE.pendingDash,
+} as const;
+
+/**
+ * The EFB moving map's backgrounds (deep dive §13 map modes, user-approved
+ * 2026-12-02). Styling and display timing only, no gameplay numbers; every
+ * value is [D] placeholder art direction.
+ */
+export const EFB_MAP_MODE_STYLE = {
+  /** Plain: a dark map with land and coastlines (Natural Earth 1:110m land, public domain). */
+  plain: {
+    /** [D] The sea and the map's background. */
+    background: '#151b22',
+    /** [D] Land, a shade lighter than the sea. */
+    land: '#1d2630',
+    /** [D] The coastline stroke and its width, px. */
+    coastline: '#3e5266',
+    coastlineWidthPx: 1,
+  },
+  /** Sim terrain: the sim's own map (the SDK's Bing map component) under the route. */
+  simTerrain: {
+    /** [D] A dark veil over the sim map so the route, rings and labels stand out. */
+    veil: 'rgba(12, 16, 22, 0.35)',
+    /** [D] Water. */
+    water: '#10263a',
+    /** [D] Terrain colours by elevation (ft), low to high; the component interpolates between them. */
+    terrain: [
+      { elevFt: 0, colour: '#23382b' },
+      { elevFt: 2000, colour: '#3a4a2f' },
+      { elevFt: 6000, colour: '#5b5339' },
+      { elevFt: 12000, colour: '#7d7466' },
+      { elevFt: 20000, colour: '#b4afa7' },
+    ],
+    /** [D] The elevation range the colours span, ft, and the number of colour steps. */
+    elevationRangeFt: [0, 30000],
+    colourSteps: 61,
+    /** [D] If the sim map hasn't bound this long after it was asked for, the plain map stands in (with a note), ms. */
+    bindTimeoutMs: 10000,
+  },
 } as const;

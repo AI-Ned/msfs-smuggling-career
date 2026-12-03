@@ -15,6 +15,13 @@
 //    handle (packages/sim, apps/desktop/src/main); see the list's $comment.
 // 3. @eslint/js and typescript-eslint "recommended" (not type-aware), with
 //    no-control-regex off (the sanitisers need it) and no-undef off (tsc).
+// 4. In-sim code is read-only too (user-approved 2026-12-02): the EFB tablet
+//    app and the workspace packages bundled into it run inside MSFS (Coherent
+//    GT) and may not write a SimVar, call Coherent, send or intercept a key,
+//    H: or K: event, publish on the event bus or use a write-capable
+//    msfs-sdk class. The forms and names come from
+//    packages/sim/efb-sim-write-api.json (shared with tools/lint-guards and
+//    its msfs-sdk coverage test).
 // packages/engine/test/purity.test.ts and packages/sim/test/readonly-guard.test.ts
 // stay as a second guard; tools/lint-guards proves every rule here fires.
 //
@@ -25,6 +32,7 @@ const { builtinModules } = require('node:module');
 const js = require('@eslint/js');
 const tseslint = require('typescript-eslint');
 const SIM_WRITE_API = require('./packages/sim/sim-write-api.json');
+const EFB_WRITE_API = require('./packages/sim/efb-sim-write-api.json');
 
 const SOURCE_FILES = ['**/*.{ts,tsx,mts,cts,js,mjs,cjs}'];
 
@@ -108,6 +116,128 @@ const CLIENT_EVENT_FILES = [
   'packages/sim/test/failure-fakes.ts',
   'packages/sim/test/failure-probe.test.ts',
   'packages/sim/test/readonly-guard.test.ts',
+];
+
+// --- 4. Read-only in-sim code (EFB) -----------------------------------------
+
+/** Code that runs inside MSFS: the EFB app and the packages bundled into it (apps/efb/test/in-sim-paths.test.ts checks the bundle). */
+const IN_SIM_CODE = EFB_WRITE_API.inSimCode;
+/** A regex source as an esquery attribute regex (a "/" would end it). */
+const esqueryRegex = (source) => `/${source.replace(/\//g, '\\/')}/`;
+/** Whole names: an anchored esquery regex. */
+const wholeNames = (pattern) => esqueryRegex(`^(?:${pattern})$`);
+const inSimWhy = (label, justification) => `In-sim code is read-only (${label}): ${justification} (CLAUDE.md hard rules; packages/sim/efb-sim-write-api.json).`;
+
+/** The name anywhere: an import, a use, a member, a type, JSX, or a string. */
+function identifierSelectors(re, message) {
+  return [{ selector: `Identifier[name=${re}]`, message }, { selector: `JSXIdentifier[name=${re}]`, message }, ...stringSelectors(re, message)];
+}
+
+/** The `coherentAllowlist` literal first arguments a Coherent call may take (empty: none). */
+const COHERENT_ALLOWED = EFB_WRITE_API.coherentAllowlist.length
+  ? `:not(CallExpression[arguments.0.type='Literal'][arguments.0.value=${namesRegex(EFB_WRITE_API.coherentAllowlist.map((pattern) => ({ pattern })))}] > MemberExpression.callee)`
+  : '';
+
+/**
+ * A global's name used as anything but the object of `name.member`, except where the name is only a key
+ * (an object or class key, an interface member). The sim globals (`global` kind) stop there, so
+ * `window.SimVar` and `typeof Coherent` are reported; the global object (`globalObject` kind) also allows
+ * `x.window` and `typeof window`, which can't reach anything.
+ */
+const KEY_POSITIONS =
+  ':not(Property[computed=false] > Identifier.key)' +
+  ':not(PropertyDefinition[computed=false] > Identifier.key)' +
+  ':not(MethodDefinition[computed=false] > Identifier.key)' +
+  ':not(TSPropertySignature > Identifier.key)' +
+  ':not(TSMethodSignature > Identifier.key)';
+const valueUseOf = (re) => `Identifier[name=${re}]:not(MemberExpression[computed=false] > Identifier.object)${KEY_POSITIONS}`;
+const globalObjectUseOf = (re) => `${valueUseOf(re)}:not(MemberExpression[computed=false] > Identifier.property):not(TSTypeQuery > Identifier.exprName)`;
+/** TypeScript wrappers that leave the value unchanged: `x as T`, `x!`, `<T>x`, `x satisfies T`. */
+const TS_WRAPPER = ':matches(TSAsExpression, TSNonNullExpression, TSTypeAssertion, TSSatisfiesExpression)';
+/** An SDK package as an import source: the package, a subpath, or a path that ends in it. */
+const sdkSource = (pattern) => esqueryRegex(`(?:^|/)(?:${pattern})(?:/|$)`);
+
+/** The selectors for one `forbidden` entry, by its kind (the kinds are described in the list's $comment). */
+function inSimSelectors(entry) {
+  const message = inSimWhy(entry.label, entry.justification);
+  const re = wholeNames(entry.pattern);
+  switch (entry.kind) {
+    case 'identifier':
+      return identifierSelectors(re, message);
+    case 'name':
+      return [...memberSelectors(re, message), ...stringSelectors(re, message)];
+    case 'simVarSet':
+      return [{ selector: `MemberExpression[computed=false][object.name=${wholeNames(entry.object)}][property.name=${re}]`, message }];
+    case 'string':
+      return [
+        { selector: `Literal[value=${esqueryRegex(entry.pattern)}]`, message },
+        { selector: `TemplateElement[value.cooked=${esqueryRegex(entry.pattern)}]`, message },
+      ];
+    case 'global':
+      // Only `SimVar.name` / `Coherent.name`: any other use of the global (an alias, an argument,
+      // destructuring, a computed member, a cast, window.SimVar, typeof) is reported, and so is its name as a string.
+      return [{ selector: valueUseOf(re), message }, ...stringSelectors(re, message)];
+    case 'globalObject':
+      return [{ selector: globalObjectUseOf(re), message }];
+    case 'globalObjectComputed':
+      // `self[k]`, `(self as any)[k]`, `top![k]`, and one wrapper inside another.
+      return [
+        { selector: `MemberExpression[computed=true][object.name=${re}]`, message },
+        { selector: `MemberExpression[computed=true] > ${TS_WRAPPER}.object > Identifier[name=${re}]`, message },
+        { selector: `MemberExpression[computed=true] > ${TS_WRAPPER}.object > ${TS_WRAPPER} > Identifier[name=${re}]`, message },
+      ];
+    case 'coherent':
+      return [{ selector: `MemberExpression[computed=false][object.name=${wholeNames(entry.object)}][property.name=${re}]${COHERENT_ALLOWED}`, message }];
+    case 'sdkImport': {
+      const source = sdkSource(entry.pattern);
+      const nodeModules = esqueryRegex('(?:^|/)node_modules(?:/|$)');
+      return [
+        { selector: `ImportDeclaration[source.value=${source}] > ImportNamespaceSpecifier`, message },
+        { selector: `ImportDeclaration[source.value=${source}] > ImportDefaultSpecifier`, message },
+        { selector: `ExportAllDeclaration[source.value=${source}]`, message },
+        { selector: `ExportNamedDeclaration[source.value=${source}]`, message },
+        { selector: `ImportExpression[source.value=${source}]`, message },
+        { selector: `ImportExpression[source.type!='Literal']`, message },
+        { selector: `CallExpression[callee.name='require'][arguments.0.value=${source}]`, message },
+        { selector: `CallExpression[callee.name='require'][arguments.0.type!='Literal']`, message },
+        // A path into node_modules gets round the package checks (and the bundle test, which skips node_modules).
+        { selector: `ImportDeclaration[source.value=${nodeModules}]`, message },
+        { selector: `ExportAllDeclaration[source.value=${nodeModules}]`, message },
+        { selector: `ExportNamedDeclaration[source.value=${nodeModules}]`, message },
+        { selector: `ImportExpression[source.value=${nodeModules}]`, message },
+        { selector: `CallExpression[callee.name='require'][arguments.0.value=${nodeModules}]`, message },
+      ];
+    }
+    default:
+      throw new Error(`efb-sim-write-api.json: unknown kind "${entry.kind}" (${entry.label})`);
+  }
+}
+
+/** Default-deny for the SDK packages: a value import must be on `importAllowlist` (type-only imports never run). */
+const SDK_IMPORT_ALLOWLIST = EFB_WRITE_API.importAllowlist.map(({ package: pkg, names }) => ({
+  // The package or any subpath of it (`@microsoft/msfs-sdk/msfssdk.js`).
+  selector: `ImportDeclaration[source.value=${sdkSource(pkg)}][importKind!='type'] > ImportSpecifier[importKind!='type']:not([imported.name=${wholeNames(names.join('|'))}])`,
+  message: inSimWhy(
+    `a ${pkg} import not on importAllowlist`,
+    `only reviewed SDK names may be imported as values (${names.join(', ')}); another SDK class can write SimVars, send key events or publish synced commands on the event bus, so a new one needs a reviewed allowlist entry`,
+  ),
+}));
+
+/** The browser globals no-implied-eval looks for (a page in Coherent GT); declared here, no-undef being off. */
+const IN_SIM_GLOBALS = { window: 'readonly', self: 'readonly', globalThis: 'readonly', setTimeout: 'readonly', setInterval: 'readonly', execScript: 'readonly' };
+
+const SDK_WRITERS = EFB_WRITE_API.sdk.writers.flatMap((group) => group.names);
+/** Every in-sim rule: the forms in `forbidden`, the SDK import allowlist, and the write-capable msfs-sdk classes by name. */
+const IN_SIM_SYNTAX = [
+  ...EFB_WRITE_API.forbidden.flatMap(inSimSelectors),
+  ...SDK_IMPORT_ALLOWLIST,
+  ...identifierSelectors(
+    wholeNames(SDK_WRITERS.join('|')),
+    inSimWhy(
+      'a write-capable msfs-sdk class',
+      'it writes SimVars, sends or intercepts key events, drives the autopilot or flight plan, or publishes control events (the sdk.writers list says which and why)',
+    ),
+  ),
 ];
 
 // --- 1. Engine and content purity --------------------------------------------
@@ -243,5 +373,21 @@ module.exports = tseslint.config(
       ],
       'no-restricted-syntax': ['error', ...SIM_EVERYWHERE, ...PURE_SYNTAX],
     },
+  },
+  {
+    // 4. Read-only in-sim code.
+    files: IN_SIM_CODE,
+    // no-implied-eval finds the timers through scope analysis, so they (and the global object) must be known globals.
+    languageOptions: { globals: IN_SIM_GLOBALS },
+    rules: {
+      'no-restricted-syntax': ['error', ...SIM_EVERYWHERE, ...IN_SIM_SYNTAX],
+      // setTimeout('…') / setInterval('…') run a string as code, hiding every name above.
+      'no-implied-eval': 'error',
+    },
+  },
+  {
+    // In-sim and pure (packages/content/src): both sets (a later block replaces the rule's whole list).
+    files: IN_SIM_CODE.filter((glob) => PURE_FILES.includes(glob)),
+    rules: { 'no-restricted-syntax': ['error', ...SIM_EVERYWHERE, ...PURE_SYNTAX, ...IN_SIM_SYNTAX] },
   },
 );

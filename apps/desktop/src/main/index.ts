@@ -316,7 +316,8 @@ function startApp(): void {
   const restored = db ? loadCareer(db) : null;
   identity = db ? loadCareerIdentity(db) : null;
   // M8: Settings, What's New, the updater and the logs IPC; the pilot's names are masked in the log from here on.
-  const supportServices = startSupportServices(ipc, db, logger ?? installAppLogging());
+  // The EFB server (created below) follows Settings → MSFS: the tablet map mode (deep dive §13).
+  const supportServices = startSupportServices(ipc, db, logger ?? installAppLogging(), (prefs) => efbServer?.updateMapMode(prefs.efbMapMode));
   support = supportServices;
   supportServices.noteIdentity(identity);
   // Only the faction: the pilot name and callsign never go to the log (M8 logging rule; they are masked there too).
@@ -396,6 +397,7 @@ function startApp(): void {
   });
 
   efbServer = startEfbServer(db ? dbKeyValueSettings(db) : memoryKeyValueSettings());
+  efbServer.updateMapMode(supportServices.prefs.get().efbMapMode);
   registerEfbPortIpc(ipc, efbServer);
 
   // Travel, Relocate and the home-turf rescue (M2 task 2d); created below, refreshed by the other services' pushes.

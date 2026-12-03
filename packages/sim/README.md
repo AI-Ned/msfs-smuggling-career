@@ -66,6 +66,12 @@ Everything below is read-only; the single exception is the FailureController
 `weather*Set*`, and similar), and on any process launch (`child_process`,
 `spawn`/`exec`/`fork`) in `src/` and `scripts/`.
 
+`sim-write-api.json` is the node-simconnect write list (shared by that scan,
+the root ESLint rule and `tools/lint-guards`). Its sibling
+`efb-sim-write-api.json` is the same idea for code that runs inside MSFS (the
+EFB tablet; see apps/efb/README.md): the forbidden forms, the SDK import
+allowlist and the classified msfs-sdk 2.1.1 writers, each with a justification.
+
 ## Failures: the one write path (user-approved 2026-11-30)
 
 BUILD_PLAN §0 approves one exception to the read-only rule: the opt-in

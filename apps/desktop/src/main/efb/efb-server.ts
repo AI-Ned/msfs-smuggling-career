@@ -16,6 +16,8 @@ import {
   type EfbCargo,
   type EfbCargoCard,
   type EfbFeature,
+  type EfbMapMode,
+  type EfbMapModeMessage,
   type EfbMission,
   type EfbMissionDetails,
   type EfbPosition,
@@ -25,6 +27,7 @@ import {
   type SimStatus,
   type TelemetrySample,
 } from '@smuggler/shared';
+import { PREFERENCE_RULES } from '@smuggler/content';
 import { WebSocket, WebSocketServer } from 'ws';
 
 /**
@@ -41,6 +44,9 @@ import { WebSocket, WebSocketServer } from 'ws';
  *   career exists, and on change. The cargo card (M8, optional within v3)
  *   follows it once there is cargo to show, and on change. `hello` lists
  *   both in `features`, so the tablet knows this desktop sends them.
+ *   The map mode (deep dive §13, optional within v3) follows `hello` on
+ *   every connection and goes out again on every change; `features` lists
+ *   `mapMode` too.
  * - `GET EFB_STATE_PATH` returns the same state as a JSON snapshot, for the
  *   polling fallback in case Coherent GT blocks the WebSocket.
  * - The channel is read-only from the EFB: it may only send `ping`. Anything
@@ -84,6 +90,8 @@ export interface EfbServer {
   updateCareer(career: EfbCareerCard | null): void;
   /** Feeds the cargo card (M8; null: nothing to show); pushes it to clients when it changed. */
   updateCargo(cargo: EfbCargoCard | null): void;
+  /** Feeds the player's EFB map mode (§13; Settings → MSFS); pushes it to clients when it changed. */
+  updateMapMode(mode: EfbMapMode): void;
   /** The current state as served by GET EFB_STATE_PATH. */
   snapshot(): EfbSnapshot;
   clientCount(): number;
@@ -166,6 +174,9 @@ export function createEfbServer(options: EfbServerOptions): EfbServer {
   let cargo: EfbCargo = { type: 'cargo', protocol: EFB_PROTOCOL_VERSION, cargo: null };
   /** `cargo.cargo` serialised, to push only real changes (the cargo view is refreshed far more often). */
   let cargoJson = 'null';
+  /** Until main feeds the saved preference: the spec's default. */
+  let mapMode: EfbMapMode = PREFERENCE_RULES.efbMapModeDefault;
+  const mapModeMessage = (): EfbMapModeMessage => ({ type: 'mapMode', protocol: EFB_PROTOCOL_VERSION, mapMode });
   let lastPositionSentAt = Number.NEGATIVE_INFINITY;
   let trailingTimer: ReturnType<typeof setTimeout> | null = null;
   let boundPort: number | null = null;
@@ -185,6 +196,7 @@ export function createEfbServer(options: EfbServerOptions): EfbServer {
       mission: mission.mission,
       career: career.career,
       cargo: cargo.cargo,
+      mapMode,
     };
   }
 
@@ -290,6 +302,8 @@ export function createEfbServer(options: EfbServerOptions): EfbServer {
       if (clients.delete(ws)) options.onClientCount?.(clients.size);
     });
     send(ws, { type: 'hello', protocol: EFB_PROTOCOL_VERSION, appVersion: options.appVersion, features: FEATURES });
+    // The map mode always exists (a preference with a default), so it follows hello on every connection.
+    send(ws, mapModeMessage());
     send(ws, status);
     if (position) send(ws, position);
     // Only once a career exists: the EFB starts without one, and an older EFB never sees the new message type before then.
@@ -362,6 +376,12 @@ export function createEfbServer(options: EfbServerOptions): EfbServer {
       cargoJson = json;
       cargo = { type: 'cargo', protocol: EFB_PROTOCOL_VERSION, cargo: next };
       broadcast(cargo);
+    },
+
+    updateMapMode(next) {
+      if (next === mapMode) return;
+      mapMode = next;
+      broadcast(mapModeMessage());
     },
 
     snapshot,

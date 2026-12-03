@@ -22,6 +22,7 @@ import {
   type EfbCareerCard,
   type EfbCargoCard,
   type EfbListenState,
+  type EfbMapMode,
   type EfbMissionDetails,
   type EfbPortResult,
   type EfbPortView,
@@ -35,7 +36,7 @@ import type { EfbServer } from './efb-server';
 export const EFB_PORT_KEY = 'efb.port';
 
 /** What main feeds the EFB (the same calls as EfbServer). */
-export type EfbFeed = Pick<EfbServer, 'updateStatus' | 'updateSample' | 'updateMission' | 'updateCareer' | 'updateCargo'>;
+export type EfbFeed = Pick<EfbServer, 'updateStatus' | 'updateSample' | 'updateMission' | 'updateCareer' | 'updateCargo' | 'updateMapMode'>;
 
 export interface EfbHostOptions {
   store: KeyValueSettings;
@@ -62,6 +63,7 @@ export class EfbHost implements EfbFeed {
   private mission: EfbMissionDetails | null | undefined;
   private career: EfbCareerCard | null | undefined;
   private cargo: EfbCargoCard | null | undefined;
+  private mapMode: EfbMapMode | undefined;
   private queue: Promise<unknown> = Promise.resolve();
   private closed = false;
 
@@ -148,6 +150,12 @@ export class EfbHost implements EfbFeed {
     this.server?.updateCargo(cargo);
   }
 
+  /** The player's tablet map mode (deep dive §13; Settings → MSFS). */
+  updateMapMode(mode: EfbMapMode): void {
+    this.mapMode = mode;
+    this.server?.updateMapMode(mode);
+  }
+
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
     const run = this.queue.then(task, task);
     this.queue = run.catch(() => undefined);
@@ -172,6 +180,7 @@ export class EfbHost implements EfbFeed {
     if (this.mission !== undefined) server.updateMission(this.mission);
     if (this.career !== undefined) server.updateCareer(this.career);
     if (this.cargo !== undefined) server.updateCargo(this.cargo);
+    if (this.mapMode !== undefined) server.updateMapMode(this.mapMode);
     this.push();
     try {
       const address = await server.listen();

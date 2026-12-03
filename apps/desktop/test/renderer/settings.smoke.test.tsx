@@ -76,6 +76,24 @@ describe('Settings screen', () => {
     expect(html).toContain(esc(SETTINGS_TEXT.units.names.lb));
   });
 
+  it('MSFS section (deep dive §13): the tablet map mode radios, the chosen one checked, its hint and the note', () => {
+    const html = render();
+    expect(html).toContain(`>${SETTINGS_TEXT.msfs.heading}</h2>`);
+    expect(html).toContain(`>${SETTINGS_TEXT.msfs.mapMode}</legend>`);
+    const radios = [...html.matchAll(/name="efbMapMode"[^>]*value="(\w+)"/g)].map((m) => m[1]);
+    expect(radios).toEqual(['simTerrain', 'plain', 'off']);
+    expect(html).toMatch(/name="efbMapMode"[^>]*checked=""[^>]*value="simTerrain"/);
+    for (const m of ['simTerrain', 'plain', 'off'] as const) expect(html).toContain(esc(SETTINGS_TEXT.msfs.names[m]));
+    expect(html).toContain(esc(SETTINGS_TEXT.msfs.hints.simTerrain));
+    expect(html).toContain(esc(SETTINGS_TEXT.msfs.note));
+    const plain = render({ ...PREFS, efbMapMode: 'plain' });
+    expect(plain).toMatch(/name="efbMapMode"[^>]*checked=""[^>]*value="plain"/);
+    expect(plain).not.toMatch(/name="efbMapMode"[^>]*checked=""[^>]*value="simTerrain"/);
+    expect(plain).toContain(esc(SETTINGS_TEXT.msfs.hints.plain));
+    // Without the preload API the radios are disabled, like the other settings.
+    expect(html).toMatch(/name="efbMapMode"[^>]*disabled=""/);
+  });
+
   it('update status: why checks are off, or the phase', () => {
     expect(updateStatusText(UPDATE)).toBe(SETTINGS_TEXT.updates.disabled.dev);
     expect(updateStatusText({ ...UPDATE, disabledReason: 'notConfigured' })).toBe(SETTINGS_TEXT.updates.disabled.notConfigured);

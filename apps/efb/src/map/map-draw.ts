@@ -5,8 +5,14 @@
  * it under Node. Colours follow the tablet app's palette (SmugglerEfbApp.scss)
  * and the desktop Map tab's conventions (green dashed route, cyan dashed
  * radar ring; deep dive §12).
+ *
+ * The background follows the map mode (deep dive §13; map-mode.ts):
+ * `plain` paints the sea, the land and the coastlines (EFB_MAP_MODE_STYLE);
+ * `simTerrain` clears the canvas and lays a light veil over the sim's map
+ * behind it, so the route, rings and labels stay readable. Everything else
+ * is drawn on top, in the same order for both.
  */
-import { EFB_MAP_DROP_ZONE_STYLE, EFB_MAP_STEP_STYLE, EFB_TEXT } from '@smuggler/content';
+import { EFB_MAP_DROP_ZONE_STYLE, EFB_MAP_MODE_STYLE, EFB_MAP_STEP_STYLE, EFB_TEXT } from '@smuggler/content';
 import type { MapModel } from './map-model';
 import type { Pt } from './projection';
 
@@ -27,15 +33,18 @@ export interface MapCanvas {
   lineTo(x: number, y: number): void;
   arc(x: number, y: number, radius: number, startAngle: number, endAngle: number): void;
   stroke(): void;
-  fill(): void;
+  fill(fillRule?: 'nonzero' | 'evenodd'): void;
   fillRect(x: number, y: number, w: number, h: number): void;
+  /** Optional in the type so test fakes may omit it; a real canvas has it (needed to show the sim map through). */
+  clearRect?(x: number, y: number, w: number, h: number): void;
   fillText(text: string, x: number, y: number): void;
   translate(x: number, y: number): void;
   rotate(angle: number): void;
 }
 
 export const MAP_COLOURS = {
-  background: '#151b22',
+  /** The Plain map's sea (EFB_MAP_MODE_STYLE.plain). */
+  background: EFB_MAP_MODE_STYLE.plain.background,
   rangeRing: '#2e3742',
   rangeText: '#5d6a78',
   routeCurrent: '#4caf7a',
@@ -70,13 +79,43 @@ function circle(ctx: MapCanvas, at: Pt, r: number): void {
   ctx.arc(at.x, at.y, r, 0, TAU);
 }
 
-/** Draws the whole map. `width`/`height` are the canvas size in pixels. */
-export function drawMap(ctx: MapCanvas, model: MapModel, width: number, height: number): void {
+/** The Plain map: sea, then the land filled and outlined (one path, even-odd, so inner rings are holes). */
+function drawPlainBackground(ctx: MapCanvas, model: MapModel, width: number, height: number): void {
+  const p = EFB_MAP_MODE_STYLE.plain;
+  ctx.fillStyle = p.background;
+  ctx.fillRect(0, 0, width, height);
+  if (model.land.length === 0) return;
+  ctx.beginPath();
+  for (const ring of model.land) {
+    const first = ring[0];
+    if (!first) continue;
+    ctx.moveTo(first.x, first.y);
+    for (let i = 1; i < ring.length; i++) ctx.lineTo(ring[i]!.x, ring[i]!.y);
+    ctx.closePath();
+  }
+  ctx.fillStyle = p.land;
+  ctx.fill('evenodd');
+  ctx.strokeStyle = p.coastline;
+  ctx.lineWidth = p.coastlineWidthPx;
+  dash(ctx, []);
+  ctx.stroke();
+}
+
+/**
+ * Draws the whole map. `width`/`height` are the canvas size in pixels;
+ * `background` the map mode's (map-mode.ts mapModeView).
+ */
+export function drawMap(ctx: MapCanvas, model: MapModel, width: number, height: number, background: 'plain' | 'simTerrain' = 'plain'): void {
   const c = MAP_COLOURS;
   const t = EFB_TEXT.units;
   ctx.save();
-  ctx.fillStyle = c.background;
-  ctx.fillRect(0, 0, width, height);
+  if (background === 'plain') {
+    drawPlainBackground(ctx, model, width, height);
+  } else {
+    ctx.clearRect?.(0, 0, width, height);
+    ctx.fillStyle = EFB_MAP_MODE_STYLE.simTerrain.veil;
+    ctx.fillRect(0, 0, width, height);
+  }
   ctx.font = '13px sans-serif';
   ctx.textBaseline = 'middle';
 

@@ -20,12 +20,28 @@ app and has four views (tabs):
   changes or the app restarts), the job airports, range circles, a 25 nm
   scale bar, zoom (30/60/120/250/500 nm), and on a watched job the radar ring,
   the heat line and the radar ceiling line. Side panel: route status.
+  Map modes (deep dive §13; chosen in the desktop app, Settings → MSFS, and
+  picked up within a few seconds): **Sim terrain** (the default) shows the
+  sim's own map (the SDK's Bing map component) behind the overlays once the
+  sim has bound it, and the Plain map until then, with a note if it hasn't
+  bound after 10 s or failed; **Plain** is a dark map with Natural Earth
+  1:110m land and coastlines (bundled, offline); **Off** shows no map.
 - **MISSION** (M2): the active job's Mission Details.
 - **LINK** (M0): the link state (connecting / WebSocket / polling / offline),
   the desktop app version, the sim status and the live position; and the
   **desktop port** field (SAVE / DEFAULT), see below.
 
 The channel is read-only: the tablet never sends commands to the desktop app.
+
+The tablet is read-only towards the sim too, enforced by `pnpm lint`
+(user-approved 2026-12-02). In `src/` and in the packages bundled into it
+(`packages/shared/src`, `packages/content/src`) the root `eslint.config.js`
+forbids SimVar writes, `Coherent.call`/`trigger`, key, H:, K: and B: events,
+event-bus publishing and the write-capable msfs-sdk classes, and allows value
+imports from the SDK packages only from a reviewed list. The list and the
+reasons are in `packages/sim/efb-sim-write-api.json`; `tools/lint-guards`
+proves every rule fires and classifies the pinned msfs-sdk 2.1.1, and
+`test/in-sim-paths.test.ts` checks every bundled source file is covered.
 
 ## How it talks to the desktop app
 
@@ -84,12 +100,17 @@ desktop app's real EFB server:
 ```
 pnpm --filter desktop efb:demo         # the real EFB server fed a SYNTHETIC flight (default port 47652)
                                        # EFB_DEMO_CARGO=trade|hold|empty|none picks the cargo card (default trade)
+                                       # EFB_DEMO_MAP_MODE=simTerrain|plain|off|cycle the tablet map mode (default simTerrain)
 pnpm --filter @smuggler/efb harness    # builds harness/ into harness-out/ (gitignored, never packaged)
 ```
 
 Then open `apps/efb/harness-out/index.html` from disk (add `?port=<n>` when
 the server runs on another port via `SMUGGLER_EFB_PORT`, and `&view=cards` or
 `&view=map` to show one view). It also works against the running desktop app.
+Map modes: `&mapMode=simTerrain|plain|off` overrides the desktop's mode;
+`&simMap=fake` adds a stand-in sim map layer (a gradient, "bound" after 2 s)
+and `&simMap=stuck` one that never binds (the fallback note after 10 s).
+Without `simMap`, Sim terrain shows the Plain map with the note at once.
 Open it from disk (file://): the server refuses pages from http(s) origins.
 
 ## Package

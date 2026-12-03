@@ -127,6 +127,15 @@
  * status naming an unknown modifier (or fail reason or status) is dropped,
  * and the message still decodes; the dropped parts come back in
  * `DecodeResult.warnings` (the EFB link records them in `lastError`).
+ *
+ * Still v3 (deep dive §13 map modes, user-approved 2026-12-02): the player's
+ * EFB map mode (desktop Settings → MSFS: `simTerrain`, `plain` or `off`)
+ * travels in a new `mapMode` message, sent right after `hello` and on every
+ * change, and in an optional `EfbSnapshot.mapMode`. `hello.features` lists
+ * `mapMode`. Additive like the cards: an older EFB records the unknown
+ * message type in `lastError` and carries on; an older snapshot decoder
+ * ignores the key; a newer EFB against an older desktop uses the spec's
+ * default (`simTerrain`).
  */
 import { AIRCRAFT_PARTS, type AircraftClassNumber, type AircraftPart } from './aircraft.js';
 import { RADAR_RING_TYPES, RUNWAY_LIGHTINGS, type JobRadar, type RunwayLighting } from './board.js';
@@ -173,9 +182,21 @@ export interface EfbHello {
   features?: EfbFeature[];
 }
 
-/** Optional cards a desktop app can advertise in `hello` (M8). */
-export const EFB_FEATURES = ['career', 'cargo'] as const;
+/** Optional cards (and the map mode, §13) a desktop app can advertise in `hello` (M8). */
+export const EFB_FEATURES = ['career', 'cargo', 'mapMode'] as const;
 export type EfbFeature = (typeof EFB_FEATURES)[number];
+
+/**
+ * The EFB moving map's background (deep dive §13 [C]): the sim's own terrain
+ * map (the default), a plain dark coastline map (also the fallback when the
+ * sim map fails), or no map at all.
+ */
+export const EFB_MAP_MODES = ['simTerrain', 'plain', 'off'] as const;
+export type EfbMapMode = (typeof EFB_MAP_MODES)[number];
+
+export function isEfbMapMode(v: unknown): v is EfbMapMode {
+  return typeof v === 'string' && (EFB_MAP_MODES as readonly string[]).includes(v);
+}
 
 export interface EfbSimStatus {
   type: 'simStatus';
@@ -382,8 +403,19 @@ export interface EfbCargo {
   cargo: EfbCargoCard | null;
 }
 
+/**
+ * The player's EFB map mode (§13; optional within v3): sent after `hello`, then on change. The desktop always
+ * sends `mapMode`; it is absent only after decoding a mode this tablet doesn't know (a newer desktop; the decoder
+ * drops it with a warning), and then the tablet uses its default.
+ */
+export interface EfbMapModeMessage {
+  type: 'mapMode';
+  protocol: typeof EFB_PROTOCOL_VERSION;
+  mapMode?: EfbMapMode;
+}
+
 /** Server → EFB messages. */
-export type EfbServerMessage = EfbHello | EfbSimStatus | EfbPosition | EfbMission | EfbCareer | EfbCargo;
+export type EfbServerMessage = EfbHello | EfbSimStatus | EfbPosition | EfbMission | EfbCareer | EfbCargo | EfbMapModeMessage;
 
 /** EFB → server: optional keep-alive. The server ignores its content. */
 export interface EfbPing {
@@ -407,6 +439,8 @@ export interface EfbSnapshot {
   career?: EfbCareerCard | null;
   /** The cargo card (M8; optional within v3): absent from an older desktop, null with nothing to show. */
   cargo?: EfbCargoCard | null;
+  /** The map mode (§13; optional within v3): absent from an older desktop. */
+  mapMode?: EfbMapMode;
 }
 
 /** `warnings`: parts the decoder dropped (unknown enum values) while still accepting the message; absent when none. */
@@ -946,6 +980,23 @@ function optionalCargo(o: Obj): { cargo?: EfbCargoCard | null } {
 }
 
 /**
+ * A map mode (§13): a known mode, or absent (with a warning) for a string this tablet doesn't know (a newer
+ * desktop's mode; the tablet then uses its default). Anything but a string fails the message.
+ */
+function mapModeOf(o: Obj): { mapMode?: EfbMapMode } {
+  const v = str(o, 'mapMode');
+  if (isEfbMapMode(v)) return { mapMode: v };
+  warn(`mapMode: dropped (unknown map mode ${JSON.stringify(v)})`);
+  return {};
+}
+
+/** The snapshot's optional map mode (§13): absent → absent (the default); otherwise as mapModeOf. */
+function optionalMapMode(o: Obj): { mapMode?: EfbMapMode } {
+  if (!('mapMode' in o) || o['mapMode'] === undefined) return {};
+  return mapModeOf(o);
+}
+
+/**
  * The optional terrain block (M3 item 3c): absent → absent; otherwise every
  * field is checked (finite heights, a known source, booleans). Still v3: an
  * older decoder ignores it.
@@ -1035,6 +1086,8 @@ function serverMessage(v: unknown): EfbServerMessage {
       return { type: 'career', protocol: EFB_PROTOCOL_VERSION, career: nullableCareer(o) };
     case 'cargo':
       return { type: 'cargo', protocol: EFB_PROTOCOL_VERSION, cargo: nullableCargo(o) };
+    case 'mapMode':
+      return { type: 'mapMode', protocol: EFB_PROTOCOL_VERSION, ...mapModeOf(o) };
     default:
       return fail(`type: unknown message type ${JSON.stringify(o.type)}`);
   }
@@ -1114,6 +1167,7 @@ export function decodeSnapshot(raw: string): DecodeResult<EfbSnapshot> {
       mission: nullableMission(o),
       ...optionalCareer(o),
       ...optionalCargo(o),
+      ...optionalMapMode(o),
     };
   });
 }

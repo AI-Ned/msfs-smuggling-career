@@ -14,11 +14,14 @@
  * EFB_DEMO_CARGO (the cargo card: `trade` (default) a loaded hold on a trade run plus a stash, `hold` a loaded
  * hold and a stash, `empty` an empty hold and a stash, `none` no cargo card), EFB_DEMO_MISSION (`watched` (default)
  * a watched job with its radar ring, `op` a placeholder Special Op whose overfly and hold points and radius rings
- * the map draws, coloured by step status as the flight passes them).
+ * the map draws, coloured by step status as the flight passes them), EFB_DEMO_MAP_MODE (the tablet map mode, deep
+ * dive §13: `simTerrain` (default), `plain`, `off`, or `cycle` to step through them every 10 s).
  */
 import {
+  EFB_MAP_MODES,
   EFB_PORT_ENV,
   INITIAL_SIM_STATUS,
+  isEfbMapMode,
   resolveEfbPort,
   type EfbCareerCard,
   type EfbCargoCard,
@@ -181,6 +184,18 @@ console.info(`[efb-demo] EFB server on ${address.address}:${address.port} (synth
 server.updateStatus({ ...INITIAL_SIM_STATUS, state: 'connected', simName: 'demo', inFlight: true });
 server.updateCareer(career);
 server.updateCargo(demoCargo(process.env['EFB_DEMO_CARGO'] ?? 'trade'));
+const demoMapMode = process.env['EFB_DEMO_MAP_MODE'] ?? 'simTerrain';
+if (isEfbMapMode(demoMapMode)) server.updateMapMode(demoMapMode);
+if (demoMapMode === 'cycle') {
+  let i = 0;
+  server.updateMapMode(EFB_MAP_MODES[0]);
+  setInterval(() => {
+    i = (i + 1) % EFB_MAP_MODES.length;
+    const mode = EFB_MAP_MODES[i] ?? 'simTerrain';
+    console.info(`[efb-demo] map mode: ${mode}`);
+    server.updateMapMode(mode);
+  }, 10_000);
+}
 
 const simStart = Date.UTC(2026, 11, 2, 14, 0, 0);
 let simSec = 0;

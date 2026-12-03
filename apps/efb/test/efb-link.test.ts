@@ -292,6 +292,48 @@ describe('EFB link', () => {
     expect(link.getState().career).toEqual(career);
   });
 
+  it('map mode (deep dive §13): the default is sim terrain; the mapMode message sets it; a new hello resets it', () => {
+    link.start();
+    io.last.open();
+    expect(link.getState().mapMode).toBe('simTerrain');
+    io.last.send({ type: 'hello', protocol: 3, appVersion: '2.0.0', features: ['career', 'cargo', 'mapMode'] });
+    expect(link.getState().features).toEqual(['career', 'cargo', 'mapMode']);
+    io.last.send({ type: 'mapMode', protocol: 3, mapMode: 'plain' });
+    expect(link.getState().mapMode).toBe('plain');
+    io.last.send({ type: 'mapMode', protocol: 3, mapMode: 'off' });
+    expect(link.getState().mapMode).toBe('off');
+    // A reconnect: the desktop sends its mode right after hello; an older one never does, so the default applies.
+    io.last.send({ type: 'hello', protocol: 3, appVersion: '1.0.0' });
+    expect(link.getState().mapMode).toBe('simTerrain');
+  });
+
+  it("map mode: a newer desktop's unknown mode reads as the default, recorded in lastError; a malformed one changes nothing", () => {
+    link.start();
+    io.last.open();
+    io.last.send({ type: 'mapMode', protocol: 3, mapMode: 'plain' });
+    io.last.send({ type: 'mapMode', protocol: 3, mapMode: 'satellite' });
+    expect(link.getState().mapMode).toBe('simTerrain');
+    expect(link.getState().lastError).toMatch(/mapMode: dropped \(unknown map mode "satellite"\)/);
+    io.last.send({ type: 'mapMode', protocol: 3, mapMode: 'off' });
+    io.last.send({ type: 'mapMode', protocol: 3, mapMode: 7 });
+    expect(link.getState().mapMode).toBe('off');
+    expect(link.getState().lastError).not.toBeNull();
+  });
+
+  it('map mode from the polling snapshot; a snapshot without one (older desktop) reads as the default', async () => {
+    io.httpUp = true;
+    io.snapshot = { ...SNAPSHOT, mapMode: 'off' };
+    link.start();
+    io.last.error();
+    await advance(0);
+    expect(link.getState()).toMatchObject({ connection: 'polling', mapMode: 'off' });
+    expect(link.getState().features).toContain('mapMode');
+    io.snapshot = SNAPSHOT;
+    await advance(POLL_INTERVAL_MS);
+    expect(link.getState().mapMode).toBe('simTerrain');
+    expect(link.getState().features).not.toContain('mapMode');
+  });
+
   it('clears the position when the sim disconnects', async () => {
     link.start();
     io.last.open();

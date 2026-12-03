@@ -480,6 +480,10 @@ export {
 // M8 EFB cards: the cargo card and the hello feature list (optional within protocol v3).
 export {
   EFB_FEATURES,
+  EFB_MAP_MODES,
+  isEfbMapMode,
+  type EfbMapMode,
+  type EfbMapModeMessage,
   type EfbCargo,
   type EfbCargoCard,
   type EfbCargoHold,

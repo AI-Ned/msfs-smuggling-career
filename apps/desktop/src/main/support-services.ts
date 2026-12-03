@@ -6,7 +6,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { WHATS_NEW } from '@smuggler/content';
-import { IPC_CHANNELS, type CareerIdentity } from '@smuggler/shared';
+import { IPC_CHANNELS, type CareerIdentity, type UserPreferences } from '@smuggler/shared';
 import { app, BrowserWindow, shell } from 'electron';
 import { broadcast } from './broadcast';
 import type { AppLogger } from './logging/app-logger';
@@ -33,7 +33,16 @@ export interface SupportServices {
   onCareerCreated(identity: CareerIdentity): void;
 }
 
-export function startSupportServices(ipc: IpcHandleRegistry, db: Database.Database | null, logger: AppLogger): SupportServices {
+/**
+ * `onPreferences`: called after every saved change, for the services created later in index.ts (the EFB server
+ * follows the map mode).
+ */
+export function startSupportServices(
+  ipc: IpcHandleRegistry,
+  db: Database.Database | null,
+  logger: AppLogger,
+  onPreferences: (prefs: UserPreferences, previous: UserPreferences) => void = () => {},
+): SupportServices {
   const store = db ? dbKeyValueSettings(db) : memoryKeyValueSettings();
   // The zoom factor scales the whole page, the map included
   // (https://www.electronjs.org/docs/latest/api/web-contents#contentssetzoomfactorfactor).
@@ -50,6 +59,7 @@ export function startSupportServices(ipc: IpcHandleRegistry, db: Database.Databa
         for (const win of appWindowsOf(BrowserWindow.getAllWindows())) applyDisplayScale(win);
       }
       if (next.checkForUpdates !== previous.checkForUpdates) updates?.settingChanged();
+      onPreferences(next, previous);
     },
   });
   const whatsNew = new WhatsNewService({

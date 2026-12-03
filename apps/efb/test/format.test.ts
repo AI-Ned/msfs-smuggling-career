@@ -13,6 +13,7 @@ const EMPTY: EfbLinkState = {
   career: null,
   cargo: null,
   features: [],
+  mapMode: 'simTerrain',
   lastError: null,
 };
 
@@ -217,6 +218,7 @@ describe('statusRows', () => {
       career: null,
       cargo: null,
       features: [],
+      mapMode: 'simTerrain',
       lastError: null,
     });
     expect(rows).toEqual({

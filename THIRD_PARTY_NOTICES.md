@@ -76,7 +76,9 @@ dependencies are in their own packages under `node_modules`.
   version 5.2.0-pre), unmodified.
 - Licence: **public domain** ("Natural Earth is in the public domain").
 - Use: `apps/desktop/src/renderer/src/map/data/ne_110m_land.json` (~138 kB), the
-  map's land/coastline fallback when the offline basemap file is missing.
+  map's land/coastline fallback when the offline basemap file is missing; and an
+  identical copy, `apps/efb/src/map/data/ne_110m_land.json`, bundled into the EFB
+  tablet app for its Plain map mode (land and coastlines; deep dive §13).
 - Attribution shown on the map: "Natural Earth (public domain)".
 
 ## Libraries

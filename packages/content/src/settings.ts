@@ -21,6 +21,8 @@ export const PREFERENCE_RULES = {
   weightUnitDefault: 'kg' as 'kg' | 'lb',
   /** Check for updates at launch: on by default, opt-out in Settings [C] (deep dive §17.1 "Auto-update"). */
   checkForUpdatesDefault: true,
+  /** The tablet map: the sim's terrain map by default [C] (deep dive §13 "Sim terrain … the default"). */
+  efbMapModeDefault: 'simTerrain' as 'simTerrain' | 'plain' | 'off',
 } as const;
 
 /** Every preference at its default (the shape of @smuggler/shared's UserPreferences). */
@@ -31,6 +33,7 @@ export function defaultPreferences(): {
   audioMuted: boolean;
   weightUnit: 'kg' | 'lb';
   checkForUpdates: boolean;
+  efbMapMode: 'simTerrain' | 'plain' | 'off';
 } {
   const r = PREFERENCE_RULES;
   return {
@@ -40,6 +43,7 @@ export function defaultPreferences(): {
     audioMuted: r.audioMutedDefault,
     weightUnit: r.weightUnitDefault,
     checkForUpdates: r.checkForUpdatesDefault,
+    efbMapMode: r.efbMapModeDefault,
   };
 }
 
@@ -129,5 +133,17 @@ export const SETTINGS_TEXT = {
       inUse: (port: number, message: string) => `Port ${port} could not be opened${message ? ` (${message})` : ''}. The app stays on its current port.`,
     },
     saved: (port: number) => `Saved. The EFB server now listens on port ${port}.`,
+  },
+  /** Settings → MSFS (deep dive §13 map modes): the in-sim tablet's map. */
+  msfs: {
+    heading: 'MSFS',
+    mapMode: 'Tablet map',
+    names: { simTerrain: 'Sim terrain', plain: 'Plain', off: 'Off' },
+    hints: {
+      simTerrain: "The sim's own terrain map under the route. If it can't be shown, the tablet uses the plain map instead.",
+      plain: 'A dark map with coastlines. Lighter on the sim.',
+      off: 'No moving map on the tablet; the other tablet views stay.',
+    },
+    note: 'The tablet picks up a change within a few seconds.',
   },
 } as const;

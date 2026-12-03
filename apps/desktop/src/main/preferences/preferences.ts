@@ -1,11 +1,12 @@
 /**
  * The player's app preferences (BUILD_PLAN §6 M8 "Settings": display scale,
- * worn look, audio, kg/lb units, and the update-check opt-out). Stored in
+ * worn look, audio, kg/lb units, the update-check opt-out, and the EFB map
+ * mode of deep dive §13). Stored in
  * player.db's `settings` key/value table (migration 7; one key per field, no
  * new migration). Ranges and defaults come from @smuggler/content.
  */
 import { defaultPreferences as contentDefaults, PREFERENCE_RULES } from '@smuggler/content';
-import { isWeightUnit, PREFERENCE_KEYS, type UserPreferences } from '@smuggler/shared';
+import { isEfbMapMode, isWeightUnit, PREFERENCE_KEYS, type UserPreferences } from '@smuggler/shared';
 import type Database from 'better-sqlite3';
 
 /** Keys of the `settings` table as JSON values. Shared by the preferences and What's New. */
@@ -91,6 +92,8 @@ function validValue<K extends keyof UserPreferences>(key: K, v: unknown): UserPr
       return rangeValue(v, r.masterVolumePct) as UserPreferences[K] | null;
     case 'weightUnit':
       return (isWeightUnit(v) ? v : null) as UserPreferences[K] | null;
+    case 'efbMapMode':
+      return (isEfbMapMode(v) ? v : null) as UserPreferences[K] | null;
     case 'wornLook':
     case 'audioMuted':
     case 'checkForUpdates':

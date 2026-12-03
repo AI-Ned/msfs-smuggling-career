@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ESLint } from 'eslint';
 import { beforeAll, describe, expect, it } from 'vitest';
+import EFB_WRITE_API from '../../../packages/sim/efb-sim-write-api.json';
 import SIM_WRITE_API from '../../../packages/sim/sim-write-api.json';
 import { SIM_READ_METHODS } from '../../../packages/sim/src/sim-read-api.js';
 
@@ -286,5 +288,165 @@ describe('read-only SimConnect', () => {
     for (const file of [SIM_SRC, DESKTOP_MAIN, CONTROLLER, ENGINE]) {
       expect(await lint(file, code), file).toEqual([]);
     }
+  });
+});
+
+describe('read-only in-sim code (EFB tablet and the packages bundled into it)', () => {
+  const EFB_SRC = 'apps/efb/src/__lint_fixture__.ts';
+  const IN_SIM_FILES = [EFB_SRC, 'apps/efb/src/views/__lint_fixture__.tsx', 'packages/shared/src/__lint_fixture__.ts', CONTENT];
+  const WHY = 'In-sim code is read-only';
+
+  /** The no-restricted-syntax messages for `code` at `repoPath`. */
+  async function inSimMessages(repoPath: string, code: string): Promise<string[]> {
+    const [result] = await eslint.lintText(code, { filePath: join(REPO, repoPath) });
+    if (!result) throw new Error('no lint result');
+    return result.messages.filter((m) => m.ruleId === 'no-restricted-syntax').map((m) => m.message);
+  }
+  /** `code` is reported by an in-sim rule, whose message says why. */
+  async function expectReported(file: string, code: string): Promise<void> {
+    const messages = await inSimMessages(file, code);
+    expect(messages.some((m) => m.startsWith(WHY)), `${file}: ${code} -> ${messages.join(' / ')}`).toBe(true);
+  }
+
+  it('the shared list covers every rule kind, with a justification and samples per entry; the Coherent allowlist is empty', () => {
+    const kinds = new Set(EFB_WRITE_API.forbidden.map((e) => e.kind));
+    expect([...kinds].sort()).toEqual(['coherent', 'global', 'globalObject', 'globalObjectComputed', 'identifier', 'name', 'sdkImport', 'simVarSet', 'string']);
+    for (const e of EFB_WRITE_API.forbidden) {
+      expect(e.justification.trim().length, e.label).toBeGreaterThan(20);
+      expect(e.samples.length, e.label).toBeGreaterThan(0);
+    }
+    expect(EFB_WRITE_API.coherentAllowlist).toEqual([]);
+    expect(EFB_WRITE_API.inSimCode).toEqual(['apps/efb/src/**', 'packages/shared/src/**', 'packages/content/src/**']);
+  });
+
+  const SAMPLES = EFB_WRITE_API.forbidden.flatMap((e) => e.samples.map((s): [string, string] => [e.label, s]));
+  for (const file of IN_SIM_FILES) {
+    it.each(SAMPLES)(`${file}: %s: "%s" is reported by that entry`, async (label, sample) => {
+      const messages = await inSimMessages(file, sample);
+      expect(messages.some((m) => m.startsWith(`${WHY} (${label}): `)), `${sample} -> ${messages.join(' / ')}`).toBe(true);
+    });
+  }
+
+  const WRITERS = EFB_WRITE_API.sdk.writers.flatMap((g) => g.names);
+  it.each(WRITERS)('the msfs-sdk writer %s is reported when imported', async (name) => {
+    const messages = await inSimMessages(EFB_SRC, `import { ${name} } from '@microsoft/msfs-sdk';\nexport { ${name} };`);
+    // By name (sdk.writers, with its reason), not only by the import allowlist.
+    expect(messages.some((m) => m.includes('a write-capable msfs-sdk class')), name).toBe(true);
+  });
+
+  /** KeyEventManager (import and use) and the SDK's other writers under every disguise, and the import allowlist. */
+  const SDK_FORMS: [string, string][] = [
+    ['an aliased import', "import { KeyEventManager as K } from '@microsoft/msfs-sdk';\nexport const k = K;"],
+    ['a type-only import of a writer', "import type { KeyEventManager } from '@microsoft/msfs-sdk';\nexport type K = KeyEventManager;"],
+    ['a use without an import', 'declare const bus: unknown;\nexport const m = KeyEventManager.getManager(bus);'],
+    ['a member of something else', 'declare const ns: Record<string, unknown>;\nexport const m = ns.Autopilot;'],
+    ['a string key', "declare const ns: Record<string, unknown>;\nexport const m = ns['NavComInstrument'];"],
+    ['a template key', 'declare const ns: Record<string, unknown>;\nexport const m = ns[`SimOvrd`];'],
+    ['a destructured name', 'declare const ns: Record<string, unknown>;\nexport const { RegisteredSimVarUtils } = ns;'],
+    ['a value import not on the allowlist', "import { FlightPlanner } from '@microsoft/msfs-sdk';\nexport { FlightPlanner };"],
+    ['an inline value import not on the allowlist', "import { type VNode, EventBus } from '@microsoft/msfs-sdk';\nexport { EventBus };\nexport type V = VNode;"],
+    ['an EFB API import not on the allowlist', "import { EfbSettingsManager } from '@microsoft/msfs-efb-api';\nexport { EfbSettingsManager };"],
+    ['a subpath import not on the allowlist', "import { FlightPlanner } from '@microsoft/msfs-sdk/msfssdk.js';\nexport { FlightPlanner };"],
+    ['require of a built name', "const name = '@microsoft/' + 'msfs-sdk';\nexport const sdk = require(name);"],
+    ['import() of a built name', "const name = '@microsoft/' + 'msfs-sdk';\nexport const sdk = await import(name);"],
+  ];
+  for (const file of IN_SIM_FILES) {
+    it.each(SDK_FORMS)(`${file}: %s is reported`, async (_what, code) => {
+      await expectReported(file, code);
+    });
+  }
+
+  /** The display path the tablet really uses, and reads: no rule may fire. */
+  const ALLOWED = [
+    "import { ArraySubject, BingComponent, DataStore, FSComponent, Subject, Vec2Subject, type VNode } from '@microsoft/msfs-sdk';",
+    "import type { EventBus, FlightPlanner } from '@microsoft/msfs-sdk';",
+    "import { App, AppBootMode, AppSuspendMode, AppView, Button, Efb, TextBox, type AppViewProps } from '@microsoft/msfs-efb-api';",
+    'declare class LatLong {',
+    '  constructor(lat: number, long: number);',
+    '}',
+    'declare const EBingMode: { readonly PLANE: number };',
+    'type BingProps = ConstructorParameters<typeof BingComponent>[0];',
+    'const ref = FSComponent.createRef<BingComponent>();',
+    'const resolution = Vec2Subject.create(new Float64Array([BingComponent.DEFAULT_RESOLUTION, BingComponent.DEFAULT_RESOLUTION]));',
+    "const earthColors = ArraySubject.create(BingComponent.createEarthColorsArray('#000000', [], 0, 1, 2));",
+    "const props: BingProps = { ref, id: 'fixture-map', mode: EBingMode.PLANE, resolution, earthColors };",
+    'export const node: VNode | null = FSComponent.buildComponent<typeof BingComponent, BingProps>(BingComponent, props);',
+    'export const bound = ref.getOrDefault()?.isBound() ?? false;',
+    'ref.getOrDefault()?.wake();',
+    'ref.getOrDefault()?.sleep();',
+    'ref.getOrDefault()?.setPositionRadius(new LatLong(47.4, -122.3), 50_000);',
+    "DataStore.set('smuggler.efbPort', 47011);",
+    "export const port = DataStore.get<number>('smuggler.efbPort');",
+    "export const alt = SimVar.GetSimVarValue('PLANE ALTITUDE', 'feet');",
+    "export const flag = SimVar.GetSimVarValue('L:SMUGGLER_FIXTURE', 'number');",
+    "export const sim = SimVar.GetGameVarValue('AIRCRAFT CRASH', 'bool');",
+    "Coherent.on('SomeReadOnlyEvent', () => undefined);",
+    "export const title = Subject.create('Link: OK. Hold K: none');",
+    'export const parts = [App, AppBootMode, AppSuspendMode, AppView, Button, Efb, TextBox];',
+    'export type P = AppViewProps & { bus?: EventBus; plan?: FlightPlanner };',
+  ].join('\n');
+  it.each(IN_SIM_FILES)('%s: the BingComponent display path, DataStore, SimVar reads and Coherent.on are clean', async (file) => {
+    expect(await lint(file, ALLOWED)).toEqual([]);
+  });
+
+  /** The global objects' and sim globals' names where they are only keys, parameters or type queries. */
+  const KEYS_AND_LOCALS = [
+    'export interface Flow { window: number; self: number; top: string; parent: string; frames: number; engine: number; SimVar: number }',
+    'export const report = { self: 1, window: 2, top: 3, parent: 4, frames: 5, engine: 6, Coherent: 7 };',
+    'export class Panel { window = 1; self(): number { return this.window; } }',
+    'declare const flow: Flow;',
+    'export const w = flow.window + flow.self + flow.engine;',
+    'export const wear = (engine: string, parent: string) => `engine ${engine}, ${parent}`;',
+    'export type Host = typeof window;',
+    "export const later = window.setTimeout(() => undefined, 1) + window.clearTimeout.length;",
+  ].join('\n');
+  it.each([EFB_SRC, 'packages/shared/src/__lint_fixture__.ts'])('%s: those names as keys, parameters, members and in typeof are clean', async (file) => {
+    expect(await lint(file, KEYS_AND_LOCALS)).toEqual([]);
+  });
+
+  it('the real files with `window:` and `self:` keys (finances.ts, reports.ts) stay clean', async () => {
+    const results = await eslint.lintFiles([join(REPO, 'packages/shared/src/finances.ts'), join(REPO, 'packages/content/src/reports.ts')]);
+    expect(readFileSync(join(REPO, 'packages/shared/src/finances.ts'), 'utf8')).toMatch(/^\s+window: FinanceWindow;$/m);
+    expect(readFileSync(join(REPO, 'packages/content/src/reports.ts'), 'utf8')).toMatch(/^\s+self: /m);
+    expect(results.flatMap((r) => r.messages.map((m) => `${r.filePath}:${m.line} ${m.message}`))).toEqual([]);
+  });
+
+  it('a string run as code (setTimeout/setInterval) is reported in the tablet sources (no-implied-eval)', async () => {
+    for (const code of ["setTimeout('SimVar.SetSimVarValue(1)', 1);", "window.setInterval('x()', 1);"]) {
+      expect(await boundaryRulesOrEval(EFB_SRC, code), code).toContain('no-implied-eval');
+    }
+    expect(await boundaryRulesOrEval(EFB_SRC, 'setTimeout(() => undefined, 1);')).toEqual([]);
+  });
+  /** The boundary rules plus no-implied-eval reported for `code`. */
+  async function boundaryRulesOrEval(repoPath: string, code: string): Promise<string[]> {
+    const hits = await lint(repoPath, code);
+    return [...new Set(hits.filter((h) => h.rule !== null && (BOUNDARY.has(h.rule) || h.rule === 'no-implied-eval')).map((h) => h.rule ?? ''))].sort();
+  }
+
+  it('the real tablet sources lint clean, and a write added to one is reported', async () => {
+    const results = await eslint.lintFiles([join(REPO, 'apps/efb/src')]);
+    expect(results.length).toBeGreaterThan(10);
+    expect(results.flatMap((r) => r.messages.map((m) => `${r.filePath}:${m.line} ${m.message}`))).toEqual([]);
+    const bing = readFileSync(join(REPO, 'apps/efb/src/map/bing-sim-map.ts'), 'utf8');
+    expect(bing).toContain("from '@microsoft/msfs-sdk';");
+    await expectReported('apps/efb/src/map/bing-sim-map.ts', `${bing}\nSimVar.SetSimVarValue('L:SMUGGLER_X', 'number', 1);\n`);
+    const withKeys = bing.replace("from '@microsoft/msfs-sdk';", "from '@microsoft/msfs-sdk';\nimport { KeyEventManager } from '@microsoft/msfs-sdk';\nexport { KeyEventManager };");
+    await expectReported('apps/efb/src/map/bing-sim-map.ts', withKeys);
+  });
+
+  it('the rules stop at code that never runs in MSFS (the Node build script, desktop, tests, engine)', async () => {
+    // build.mjs maps the SDK import to the sim's `msfssdk` global for esbuild.
+    const build = "export const externals = { '@microsoft/msfs-sdk': { varName: 'msfssdk', type: 'cjs' } };";
+    expect(await lint('apps/efb/build.mjs', build)).toEqual([]);
+    const events = "export const failure = 'K:TOGGLE_PITOT_BLOCKAGE';\nexport const label = 'Coherent';";
+    for (const file of [DESKTOP_MAIN, 'apps/desktop/src/renderer/src/__lint_fixture__.tsx', 'apps/efb/test/__lint_fixture__.test.ts', ENGINE]) {
+      expect(await lint(file, events), file).toEqual([]);
+    }
+  });
+
+  it('content is in-sim and pure: both rule sets apply there', async () => {
+    expect(await boundaryRules(CONTENT, 'export const a = new Date();')).toEqual(['no-restricted-syntax']);
+    expect(await boundaryRules(CONTENT, 'export const a = Math.random();')).toEqual(['no-restricted-properties']);
+    await expectReported(CONTENT, "SimVar.SetSimVarValue('L:X', 'number', 1);");
   });
 });

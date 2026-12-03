@@ -279,6 +279,44 @@
     display: none;
   }
 
+  // Map modes (deep dive §13): the sim's map behind the canvas (sized and turned in map-view.ts), the Off line
+  // and the fallback note.
+  .map-canvas-wrap {
+    overflow: hidden;
+  }
+
+  .map-sim-layer {
+    position: absolute;
+
+    img {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .map-off {
+    position: absolute;
+    top: 45%;
+    width: 100%;
+    padding: 0 2vw;
+    box-sizing: border-box;
+    text-align: center;
+    color: #9aa7b5;
+  }
+
+  .map-fallback {
+    position: absolute;
+    top: 4.5vh;
+    left: 1vw;
+    color: #d9a441;
+    font-size: 1.6vh;
+  }
+
+  .map-off.hidden,
+  .map-fallback.hidden {
+    display: none;
+  }
+
   .map-zoom {
     position: absolute;
     right: 1vw;

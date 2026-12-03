@@ -1,5 +1,5 @@
 import { ONLINE_TEXT, PREFERENCE_RULES, SANDBOX_TEXT, SETTINGS_TEXT } from '@smuggler/content';
-import { WEIGHT_UNITS, type OpenLogsResult, type UpdateState, type UserPreferences } from '@smuggler/shared';
+import { EFB_MAP_MODES, WEIGHT_UNITS, type OpenLogsResult, type UpdateState, type UserPreferences } from '@smuggler/shared';
 import { useState, type ReactNode } from 'react';
 
 export interface SettingsScreenProps {
@@ -47,7 +47,7 @@ export function updateStatusText(u: UpdateState): string {
 /**
  * The Settings screen (BUILD_PLAN §6 M8 "Settings"; deep dive §0 "UI": a
  * toggleable worn texture and an 80–150% Display Scale [C]): display, audio,
- * units, updates, logs, the EFB port, the Career section (mode switch) that also sits
+ * units, MSFS (the tablet map mode, deep dive §13), updates, logs, the EFB port, the Career section (mode switch) that also sits
  * on the Career tab, Sandbox (M8 item 2) and Online (M9). Every change goes to main, which
  * validates and saves it.
  */
@@ -147,6 +147,21 @@ export function SettingsScreen({ prefs, onChange, onSaved, update, onCheckUpdate
           ))}
         </fieldset>
         <p className="muted">{t.units.note}</p>
+      </section>
+
+      <section className="settings-section settings-msfs" aria-label={t.msfs.heading}>
+        <h2>{t.msfs.heading}</h2>
+        <fieldset className="settings-row">
+          <legend>{t.msfs.mapMode}</legend>
+          {EFB_MAP_MODES.map((m) => (
+            <label key={m} className="settings-choice">
+              <input type="radio" name="efbMapMode" value={m} checked={prefs.efbMapMode === m} disabled={!onChange} onChange={() => save({ efbMapMode: m })} />
+              <span>{t.msfs.names[m]}</span>
+            </label>
+          ))}
+        </fieldset>
+        <p className="muted">{t.msfs.hints[prefs.efbMapMode]}</p>
+        <p className="muted">{t.msfs.note}</p>
       </section>
 
       <section className="settings-section settings-updates" aria-label={t.updates.heading}>

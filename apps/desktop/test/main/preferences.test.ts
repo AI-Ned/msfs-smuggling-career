@@ -26,7 +26,7 @@ describe('preference rules (content)', () => {
     expect(PREFERENCE_RULES.displayScalePct).toEqual({ min: 80, max: 150, step: 10, default: 100 });
   });
 
-  it('defaults [D]: worn look on, volume 80%, not muted, kg, update checks on [C]', () => {
+  it('defaults [D]: worn look on, volume 80%, not muted, kg, update checks on [C], the tablet map on sim terrain [C]', () => {
     expect(defaultPreferences()).toEqual({
       displayScalePct: 100,
       wornLook: true,
@@ -34,6 +34,7 @@ describe('preference rules (content)', () => {
       audioMuted: false,
       weightUnit: 'kg',
       checkForUpdates: true,
+      efbMapMode: 'simTerrain',
     } satisfies UserPreferences);
   });
 });
@@ -76,6 +77,14 @@ describe('parsePreferencesPatch (prefs:set validation)', () => {
     expect(() => parsePreferencesPatch({ weightUnit: 'st' })).toThrow(TypeError);
   });
 
+  it('EFB map mode (deep dive §13): simTerrain, plain or off only', () => {
+    expect(parsePreferencesPatch({ efbMapMode: 'plain' })).toEqual({ efbMapMode: 'plain' });
+    expect(parsePreferencesPatch({ efbMapMode: 'off' })).toEqual({ efbMapMode: 'off' });
+    expect(parsePreferencesPatch({ efbMapMode: 'simTerrain' })).toEqual({ efbMapMode: 'simTerrain' });
+    expect(() => parsePreferencesPatch({ efbMapMode: 'satellite' })).toThrow(TypeError);
+    expect(() => parsePreferencesPatch({ efbMapMode: 3 })).toThrow(TypeError);
+  });
+
   it('refuses unknown keys and non-objects', () => {
     expect(() => parsePreferencesPatch({ realisticFailures: true })).toThrow(/unknown preference/);
     expect(() => parsePreferencesPatch(null)).toThrow(TypeError);
@@ -96,6 +105,12 @@ describe('preferencesFromValues (stored values)', () => {
       ]),
     );
     expect(p).toEqual({ ...defaultPreferences(), wornLook: false, weightUnit: 'lb', checkForUpdates: false });
+  });
+
+  it('EFB map mode: a stored mode is kept; an unknown one reads as the default (Sim terrain)', () => {
+    expect(preferencesFromValues(new Map<string, unknown>([['efbMapMode', 'off']])).efbMapMode).toBe('off');
+    expect(preferencesFromValues(new Map<string, unknown>([['efbMapMode', 'satellite']])).efbMapMode).toBe(PREFERENCE_RULES.efbMapModeDefault);
+    expect(PREFERENCE_RULES.efbMapModeDefault).toBe('simTerrain');
   });
 });
 
@@ -136,6 +151,17 @@ describe('PreferencesService on player.db', () => {
     const reloaded = new PreferencesService({ store: dbKeyValueSettings(db), now: () => 43, onChange: () => {} });
     expect(reloaded.get().weightUnit).toBe('lb');
     expect(reloaded.get().displayScalePct).toBe(120);
+  });
+
+  it('persists the EFB map mode and reloads it', () => {
+    const db = player.db;
+    if (!db) throw new Error('no db');
+    const service = new PreferencesService({ store: dbKeyValueSettings(db), now: () => 42, onChange: () => {} });
+    expect(service.get().efbMapMode).toBe('simTerrain');
+    expect(service.set({ efbMapMode: 'plain' }).efbMapMode).toBe('plain');
+    expect(db.prepare("SELECT value FROM settings WHERE key = 'efbMapMode'").get()).toEqual({ value: '"plain"' });
+    const reloaded = new PreferencesService({ store: dbKeyValueSettings(db), now: () => 43, onChange: () => {} });
+    expect(reloaded.get().efbMapMode).toBe('plain');
   });
 
   it('leaves the realistic-failures setting in the same table alone', () => {

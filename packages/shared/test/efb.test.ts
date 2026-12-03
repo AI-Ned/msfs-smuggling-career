@@ -8,7 +8,10 @@ import {
   efbMissionRequirements,
   missionCrashRadiusNm,
   EFB_DEFAULT_PORT,
+  EFB_FEATURES,
+  EFB_MAP_MODES,
   EFB_PROTOCOL_VERSION,
+  isEfbMapMode,
   encodeClientMessage,
   MISSION_REQUIREMENT_KINDS,
   missionArrivalRadiusNm,
@@ -18,6 +21,7 @@ import {
   resolveEfbPort,
   type EfbCargoCard,
   type EfbHello,
+  type EfbMapModeMessage,
   type EfbTradeRun,
   type EfbMission,
   type EfbMissionDetails,
@@ -904,5 +908,60 @@ describe('off-field drops on the EFB (review 2026-12-02): the optional offFieldD
     expect(missionCrashRadiusNm(mission)).toBe(3);
     expect(missionCrashRadiusNm({ requirements: [{ kind: 'crashRule', penaltyRadiusNm: 5 }] })).toBe(5);
     expect(missionCrashRadiusNm({ requirements: [] })).toBeNull();
+  });
+});
+
+describe('EFB map modes (deep dive §13, 2026-12-02): the mapMode message and snapshot field, optional within v3', () => {
+  const snapshot: EfbSnapshot = { type: 'snapshot', protocol: 3, appVersion: '0.0.1', simStatus: status, position: null, mission: null };
+
+  it('knows the three modes, and advertises the feature', () => {
+    expect([...EFB_MAP_MODES]).toEqual(['simTerrain', 'plain', 'off']);
+    expect(EFB_FEATURES).toContain('mapMode');
+    for (const m of EFB_MAP_MODES) expect(isEfbMapMode(m)).toBe(true);
+    for (const bad of ['satellite', '', 'Plain', 3, null, undefined, {}]) expect(isEfbMapMode(bad)).toBe(false);
+  });
+
+  it('the hello feature list carries mapMode', () => {
+    const h: EfbHello = { ...hello, features: ['career', 'cargo', 'mapMode'] };
+    expect(decodeServerMessage(encodeServerMessage(h))).toEqual({ ok: true, value: h });
+  });
+
+  it.each(EFB_MAP_MODES)('round-trips the %s message without warnings', (mapMode) => {
+    const m: EfbMapModeMessage = { type: 'mapMode', protocol: 3, mapMode };
+    expect(decodeServerMessage(encodeServerMessage(m))).toEqual({ ok: true, value: m });
+  });
+
+  it('decodes an unknown mode (a newer desktop) as absent with a warning, not a failure', () => {
+    const r = decodeServerMessage(JSON.stringify({ type: 'mapMode', protocol: 3, mapMode: 'satellite' }));
+    expect(r).toEqual({ ok: true, value: { type: 'mapMode', protocol: 3 }, warnings: ['mapMode: dropped (unknown map mode "satellite")'] });
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['a number', 3],
+    ['null', null],
+    ['an object', { mode: 'plain' }],
+  ])('rejects a message whose mode is %s (malformed)', (_name, bad) => {
+    const raw = bad === undefined ? { type: 'mapMode', protocol: 3 } : { type: 'mapMode', protocol: 3, mapMode: bad };
+    expect(decodeServerMessage(JSON.stringify(raw)).ok).toBe(false);
+  });
+
+  it('rejects a map mode message of another protocol version', () => {
+    expect(decodeServerMessage(JSON.stringify({ type: 'mapMode', protocol: 2, mapMode: 'plain' })).ok).toBe(false);
+  });
+
+  it('the snapshot: absent stays absent (an older desktop; the tablet applies the default); present round-trips', () => {
+    expect(decodeSnapshot(encodeSnapshot(snapshot))).toEqual({ ok: true, value: snapshot });
+    for (const mapMode of EFB_MAP_MODES) {
+      const s: EfbSnapshot = { ...snapshot, mapMode };
+      expect(decodeSnapshot(encodeSnapshot(s))).toEqual({ ok: true, value: s });
+    }
+  });
+
+  it('the snapshot: an unknown mode is dropped with a warning; a malformed one fails', () => {
+    const r = decodeSnapshot(JSON.stringify({ ...snapshot, mapMode: 'satellite' }));
+    expect(r).toEqual({ ok: true, value: snapshot, warnings: ['mapMode: dropped (unknown map mode "satellite")'] });
+    expect(decodeSnapshot(JSON.stringify({ ...snapshot, mapMode: 3 })).ok).toBe(false);
+    expect(decodeSnapshot(JSON.stringify({ ...snapshot, mapMode: null })).ok).toBe(false);
   });
 });

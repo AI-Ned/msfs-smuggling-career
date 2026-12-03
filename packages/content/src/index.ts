@@ -59,7 +59,7 @@ export {
   type RunStepId,
   type SidebarTabId,
 } from './ui.js';
-export { EFB_MAP_DROP_ZONE_STYLE, EFB_MAP_STEP_STYLE, EFB_TEXT, MAP_DROP_ZONE_STYLE, MAP_STEP_STYLE } from './efb.js';
+export { EFB_MAP_DROP_ZONE_STYLE, EFB_MAP_MODE_STYLE, EFB_MAP_STEP_STYLE, EFB_TEXT, MAP_DROP_ZONE_STYLE, MAP_STEP_STYLE } from './efb.js';
 export {
   MODIFIER_JOB_KINDS,
   modifierById,

@@ -16,10 +16,16 @@
  * - An off-field drop's ring around the destination (2026-12-02; the
  *   mission's `offFieldDrop` block gives the radius).
  *
+ * - The background (deep dive §13 map modes; map-mode.ts): on the Plain map,
+ *   the land under the view (Natural Earth, coastline.ts) projected like
+ *   everything else; for the sim's map, where its image goes (simMapViewOf).
+ *
  * Display rules only (zoom steps, layout); no gameplay numbers.
  */
 import { EFB_MAP_STEP_STYLE } from '@smuggler/content';
-import { efbDropZoneNm, greatCircleMidpoint, haversineNm, type EfbMissionDetails, type EfbPosition, type LatLon, type TemplateStepStatus } from '@smuggler/shared';
+import { efbDropZoneNm, greatCircleMidpoint, haversineNm, M_PER_NM, type EfbMissionDetails, type EfbPosition, type LatLon, type TemplateStepStatus } from '@smuggler/shared';
+import { visibleLand } from './coastline';
+import type { SimMapView } from './map-mode';
 import { bearingDeg, destinationPoint, greatCirclePoints, normDeg, project, type Projection, type Pt } from './projection';
 
 /** Zoom steps: the distance from the aircraft to the top of the map, nm. */
@@ -52,6 +58,8 @@ export interface MapInput {
   trail: readonly (readonly LatLon[])[];
   /** The ground track (trackFrom), or null. */
   trackDeg: number | null;
+  /** The map's background (map-mode.ts): `plain` adds the land; absent or `simTerrain`: none (the sim map shows through). */
+  background?: 'plain' | 'simTerrain';
 }
 
 export interface MapStepPoint {
@@ -95,6 +103,10 @@ export interface MapModel {
   scaleBar: { nm: number; px: number };
   /** Where north points on the screen, degrees clockwise from up. */
   northDeg: number;
+  /** The geographic point at the centre of the map area (ahead of a followed aircraft). */
+  screenCentre: LatLon;
+  /** The Plain map's land rings (closed; draw with the even-odd rule); empty on any other background. */
+  land: Pt[][];
 }
 
 /**
@@ -170,6 +182,9 @@ export function buildMapModel(input: MapInput): MapModel | null {
   const dropZone = route && dropZoneNm !== null ? { at: at(route.destination), radiusPx: dropZoneNm * pxPerNm } : null;
 
   const aircraftAt = here ? at(here) : null;
+  // The map area's centre on the ground: a followed aircraft sits below it, so it lies ahead along the up bearing.
+  const screenCentre = cy === height / 2 ? centre : destinationPoint(centre, up.deg, (cy - height / 2) / pxPerNm);
+  const land = input.background === 'plain' ? visibleLand(screenCentre, Math.hypot(width, height) / 2 / pxPerNm).map((ring) => ring.map(at)) : [];
   return {
     upMode: up.mode,
     upDeg: up.deg,
@@ -189,6 +204,29 @@ export function buildMapModel(input: MapInput): MapModel | null {
     ring,
     scaleBar: { nm: SCALE_BAR_NM, px: SCALE_BAR_NM * pxPerNm },
     northDeg: normDeg(-up.deg),
+    screenCentre,
+    land,
+  };
+}
+
+/**
+ * Where the sim's map image goes for a model on a `width` × `height` map
+ * area: a square the size of the area's diagonal (so no corner shows when
+ * it turns), centred on the area, covering the same ground per pixel, and
+ * turned so the map's up bearing points up. As the SDK's MapBingLayer
+ * sizes and turns its Bing image. The sim's image is not azimuthal, so far
+ * from the centre at the widest zoom steps it drifts a little from the
+ * canvas overlays.
+ */
+export function simMapViewOf(model: Pick<MapModel, 'screenCentre' | 'pxPerNm' | 'upDeg'>, width: number, height: number): SimMapView {
+  const sizePx = Math.ceil(Math.hypot(width, height));
+  return {
+    centre: model.screenCentre,
+    radiusM: (sizePx / 2 / model.pxPerNm) * M_PER_NM,
+    sizePx,
+    left: (width - sizePx) / 2,
+    top: (height - sizePx) / 2,
+    rotationDeg: normDeg(-model.upDeg),
   };
 }
 
