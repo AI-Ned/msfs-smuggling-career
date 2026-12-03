@@ -51,7 +51,7 @@ crons = ["17 3 * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "smuggler-online"
-database_id = "00000000-0000-0000-0000-000000000000" # placeholder: replaced by `wrangler d1 create` output at deploy time
+database_id = "2b94b030-2ce5-4cca-a853-937a7c3f9aed" # created 2026-12-03 by `wrangler d1 create smuggler-online` (region WEUR)
 migrations_dir = "migrations"
 
 # Durable Object: the live map (positions expire after 90 s; see src/live-map.ts).
