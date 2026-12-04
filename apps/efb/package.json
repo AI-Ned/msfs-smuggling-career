@@ -20,7 +20,7 @@
     "@smuggler/content": "workspace:*",
     "@smuggler/shared": "workspace:*",
     "@types/node": "22.20.7",
-    "esbuild": "0.21.5",
+    "esbuild": "0.28.1",
     "esbuild-copy-static-files": "0.1.0",
     "esbuild-sass-plugin": "3.3.1",
     "postcss": "8.4.49",
