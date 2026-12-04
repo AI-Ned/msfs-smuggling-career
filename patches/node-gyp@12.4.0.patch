@@ -1,0 +1,44 @@
+diff --git a/lib/install.js b/lib/install.js
+index 3580cdd003b210dd1a93baa759c7cddb05e8c79d..ed1c7a1f2146633af4229492059db5d6b2b1896d 100644
+--- a/lib/install.js
++++ b/lib/install.js
+@@ -223,21 +223,30 @@ async function install (gyp, argv) {
+               throw new Error(`${res.status} response downloading ${release.tarballUrl}`)
+             }
+ 
+-            await pipeline(
+-              res.body,
+-              // content checksum
+-              new ShaSum((_, checksum) => {
+-                const filename = path.basename(release.tarballUrl).trim()
+-                contentShasums[filename] = checksum
+-                log.verbose('content checksum', filename, checksum)
+-              }),
++            // content checksum
++            const shaSum = new ShaSum((_, checksum) => {
++              const filename = path.basename(release.tarballUrl).trim()
++              contentShasums[filename] = checksum
++              log.verbose('content checksum', filename, checksum)
++            })
++            // tar 8 (pnpm override in the root package.json): extract() is
++            // not a writable stream any more. It reads the archive from
++            // `input` (a Node.js Readable is an async iterable of chunks) and
++            // returns a promise. See "Migration from version 7" in tar's
++            // README.
++            await Promise.all([
++              pipeline(res.body, shaSum),
+               tar.extract({
++                input: shaSum,
+                 strip: 1,
+                 cwd: tarExtractDir,
+                 filter: isValid,
+                 onwarn
++              }).catch((err) => {
++                shaSum.destroy(err)
++                throw err
+               })
+-            )
++            ])
+           } catch (err) {
+           // something went wrong downloading the tarball?
+             if (err.code === 'ENOTFOUND') {

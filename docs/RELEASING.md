@@ -232,6 +232,29 @@ files. That can only happen when someone copies their own files into the
 install folder, or the app's files into a shared folder; the uninstaller
 would remove those files too.
 
+## Dependency overrides and patches
+
+Added on 2026-12-04 to clear the Dependabot security alerts on the public repository. electron-builder
+26.18.0 (`app-builder-lib`) still asks for tar ^7.5.7 and minimatch ^10.2.5, and `@electron/universal`
+2.0.3 asks for minimatch ^9.0.3, so the root `package.json` forces the fixed versions:
+
+- `pnpm.overrides`: `app-builder-lib>tar` and `node-gyp>tar` to ^8.0.2; `app-builder-lib>minimatch` and
+  `@electron/universal>minimatch` to ^11.0.8.
+- `pnpm.patchedDependencies`: `patches/node-gyp@12.4.0.patch`. tar 8 dropped stream extraction without an
+  `input`, which node-gyp's header download used; the patch passes the download to `tar.extract({ input })`
+  and leaves the SHASUMS256 check and the extract folder unchanged. Our build doesn't run node-gyp today
+  (`npmRebuild: false` in `apps/desktop/electron-builder.yml`), but other tools may.
+
+When to remove them:
+
+- `app-builder-lib>tar` and `app-builder-lib>minimatch`: once electron-builder depends on tar 8.0.2 or later and
+  minimatch 11.0.8 or later itself. `@electron/universal>minimatch` the same way.
+- `node-gyp>tar` and the patch: once node-gyp uses tar 8 itself.
+- On any node-gyp version change, `pnpm install` fails while the patch still names 12.4.0: regenerate the patch
+  (`pnpm patch node-gyp@<version>`) or remove it with its override.
+- If `npmRebuild` is ever turned on, first check that node-gyp's header download still works and matches
+  SHASUMS256.
+
 ## How updates are checked
 
 - The app checks GitHub Releases at launch (only in an installed build, and
