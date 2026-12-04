@@ -45,3 +45,4 @@ apps/efb/harness-out/
 *.pfx
 *.p12
 *.cer
+.omnis-swarm/

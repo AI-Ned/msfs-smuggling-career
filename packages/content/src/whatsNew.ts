@@ -15,8 +15,6 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
-  // Proposed notes for the next version (M8 item 4b). The modal only shows notes up to the running app version
-  // (versionsToShow), so this entry stays hidden until apps/desktop is bumped to 0.0.3.
   {
     version: '0.0.3',
     title: 'Bigger jobs',
